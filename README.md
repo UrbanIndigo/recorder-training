@@ -99,7 +99,8 @@ A new random tune every time, written out for the recorder chosen in the top cor
 
 - **The tunes:** a major key (C, G, F, D or B♭) that fits your recorder, moving mostly by step with the odd leap, and always ending on the home note. Rhythms come from the rhythm levels (whole notes up to dotted rhythms, syncopation and so on).
 - **Notes:** the first 3 notes of the scale, the first 5, one octave, or up to a tenth. The bigger ranges sit in the recorder's comfortable low register.
-- **Note by note (waits for you):** the note to play lights up, shown big with its name and (optionally) its fingering. It turns green when the mic hears it held steadily, and the next one lights up. A wrong note is named ("That's G♯. This one is E.") and that note turns amber once you get it. The score is notes right first time. Tongue repeated notes so they count separately.
+- **Note by note (waits for you):** the note to play lights up, shown big with its name and (optionally) its fingering. It turns green when the mic hears it held steadily, and the next one lights up. A wrong note is named ("That's G♯. This one is E.") and that note turns amber once you get it. If it's the right name in the wrong octave, it says so. The score is notes right first time. Tongue repeated notes so they count separately.
+- **Everything a semitone out?** The screen shows the tuning reference in use, and what the mic hears in cents and Hz. If a note reads up to about a semitone and a half off and you're sure of the fingering, **Tune the app to my recorder** sets the reference (Settings, Tuning reference) from the note you just played, for every mode. Undo puts it back.
 - **In time:** a one-bar count-in, then play at the tempo. It's marked like Rhythm Reading, for timing and pitch, with a verdict on each bar and a list of the wrong notes (what you played and what it should be).
 - **🔊 Hear it** plays the tune with a moving playhead.
 

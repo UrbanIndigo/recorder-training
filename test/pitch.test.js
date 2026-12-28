@@ -80,3 +80,19 @@ test('noise gate adapts to the room and lets quiet playing through', () => {
   for (let i = 0; i < 600; i++) noisy.update(0.004);
   assert.equal(noisy.update(0.005), false);
 });
+
+test('very breathy notes and strong overtones stay in the right octave', () => {
+  const opts = { minFreq: 233, maxFreq: 3290 }; // treble recorder
+  for (const midi of [65, 76, 77, 88]) {
+    for (const harmonics of [[[1, 1]], [[1, 1], [2, 0.3], [3, 0.1]], [[1, 0.4], [2, 1], [3, 0.1]]]) {
+      let right = 0;
+      for (let k = 0; k < 40; k++) {
+        const { freq } = detectPitch(tone(midiToFreq(midi), { harmonics, noise: 0.2 }), SR, opts);
+        if (freq && Math.abs(freqToMidi(freq) - midi) < 0.5) right++;
+      }
+      assert.ok(right >= 38, `${midi} ${JSON.stringify(harmonics)}: ${right}/40`);
+    }
+    const { freq } = detectPitch(tone(midiToFreq(midi), { harmonics: [[1, 0.2], [2, 1]] }), SR, opts);
+    assert.ok(Math.abs(freqToMidi(freq) - midi) < 0.5, `overtone ${midi}`);
+  }
+});

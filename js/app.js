@@ -1,24 +1,24 @@
 // UI controller: navigation, the long-tone exercise, results, and the tuner.
 
-import { RECORDERS, recorderNotes, writtenMidi, detectionRange } from './recorders.js?v=4.5';
-import { noteInfo, midiToFreq, freqToMidi, describeInterval } from './music.js?v=4.5';
-import { PitchListener, playReferenceTone } from './audio.js?v=4.5';
-import { PitchSmoother } from './pitch.js?v=4.5';
-import { LongToneSession, IN_TUNE_CENTS } from './longtone.js?v=4.5';
-import { staffSvg } from './staff.js?v=4.5';
-import { drawPitchChart } from './chart.js?v=4.5';
-import { loadState, saveState, recordAttempt, noteHistory } from './storage.js?v=4.5';
-import { initRhythmView } from './rhythm-view.js?v=4.5';
-import { initEndlessView } from './endless-view.js?v=4.5';
-import { initCalibration } from './calibration.js?v=4.5';
-import { initChordsView } from './chords-view.js?v=4.5';
-import { TapListener } from './tap-input.js?v=4.5';
-import { initGameView } from './game/game.js?v=4.5';
-import { initEarView } from './ear-view.js?v=4.5';
-import { initDanceView } from './dance-view.js?v=4.5';
-import { initLearnView } from './learn-view.js?v=4.5';
-import { initMemoryView } from './memory-view.js?v=4.5';
-import { initTuneView } from './tune-view.js?v=4.5';
+import { RECORDERS, recorderNotes, writtenMidi, detectionRange } from './recorders.js?v=4.6';
+import { noteInfo, midiToFreq, freqToMidi, describeInterval } from './music.js?v=4.6';
+import { PitchListener, playReferenceTone } from './audio.js?v=4.6';
+import { PitchSmoother } from './pitch.js?v=4.6';
+import { LongToneSession, IN_TUNE_CENTS } from './longtone.js?v=4.6';
+import { staffSvg } from './staff.js?v=4.6';
+import { drawPitchChart } from './chart.js?v=4.6';
+import { loadState, saveState, recordAttempt, noteHistory } from './storage.js?v=4.6';
+import { initRhythmView } from './rhythm-view.js?v=4.6';
+import { initEndlessView } from './endless-view.js?v=4.6';
+import { initCalibration } from './calibration.js?v=4.6';
+import { initChordsView } from './chords-view.js?v=4.6';
+import { TapListener } from './tap-input.js?v=4.6';
+import { initGameView } from './game/game.js?v=4.6';
+import { initEarView } from './ear-view.js?v=4.6';
+import { initDanceView } from './dance-view.js?v=4.6';
+import { initLearnView } from './learn-view.js?v=4.6';
+import { initMemoryView } from './memory-view.js?v=4.6';
+import { initTuneView } from './tune-view.js?v=4.6';
 
 const $ = (id) => document.getElementById(id);
 const state = loadState();
@@ -91,11 +91,26 @@ recorderSelect.addEventListener('change', () => {
   tuneView.recorderChanged();
 });
 
-$('a4-select').value = String(state.a4);
-$('a4-select').addEventListener('change', (e) => {
-  state.a4 = Number(e.target.value);
+/** Show the tuning reference in Settings, including one matched to a recorder (not in the list). */
+function showA4() {
+  const select = $('a4-select');
+  select.querySelector('[data-matched]')?.remove();
+  if (![...select.options].some((o) => o.value === String(state.a4))) {
+    const opt = new Option(`A = ${state.a4} Hz (matched to your recorder)`, String(state.a4));
+    opt.dataset.matched = '1';
+    select.add(opt);
+  }
+  select.value = String(state.a4);
+}
+function setA4(hz) {
+  state.a4 = hz;
   saveState(state);
   applyDetectorOptions();
+  showA4();
+}
+showA4();
+$('a4-select').addEventListener('change', (e) => {
+  setA4(Number(e.target.value));
 });
 
 $('sensitivity').value = String(state.sensitivity);
@@ -540,6 +555,7 @@ const memoryView = initMemoryView(rhythmDeps);
 const tuneView = initTuneView({
   ...rhythmDeps,
   listener,
+  setA4,
   startMic: async () => {
     if (calibration.busy) calibration.stop();
     tapListener.stop();

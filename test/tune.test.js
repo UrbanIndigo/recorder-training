@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tuneScale, generateTune, followTargets, Follower, KEYS, HOLD_SECONDS } from '../js/tune.js';
+import { tuneScale, generateTune, followTargets, Follower, matchedA4, KEYS, HOLD_SECONDS } from '../js/tune.js';
 import { RECORDERS } from '../js/recorders.js';
 
 function seeded(seed) {
@@ -105,4 +105,22 @@ test('follower ignores blips shorter than the hold time', () => {
   const f = new Follower([{ midi: 72 }]);
   assert.deepEqual(hold(f, 0, 79, HOLD_SECONDS * 0.6), []);
   assert.equal(f.wrongs, 0);
+});
+
+test('matching the tuning: a 440 recorder read against 415 goes back to 440', () => {
+  const heard = 77 + 12 * Math.log2(440 / 415); // F, reads as F sharp
+  assert.equal(Math.round(heard), 78);
+  assert.equal(matchedA4(heard, 77, 415), 440);
+  assert.equal(matchedA4(77.7, 77, 440), 458);
+  assert.equal(matchedA4(79, 77, 440), null); // a whole tone: a different note
+});
+
+test('forgiving a mistuned note clears its wrong tries only', () => {
+  const f = new Follower([{ midi: 72 }, { midi: 74 }]);
+  hold(f, 0, 76);
+  hold(f, 0.4, 72);
+  assert.equal(hold(f, 0.8, 75)[0].midi, 75);
+  f.forgive();
+  assert.equal(hold(f, 1.2, 74)[0].clean, true);
+  assert.deepEqual(f.summary(), { total: 2, clean: 1, wrongs: 1, score: 50 });
 });

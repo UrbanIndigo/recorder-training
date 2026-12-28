@@ -776,3 +776,4 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 .tn-said.wrong { color: var(--bad); }
 .tn-heard { font-size: 0.82rem; color: var(--text-muted); }
 .tn-fing svg { width: 54px; height: auto; display: block; }
+.tn-match { margin-top: 10px; font-size: 0.88rem; padding: 8px 14px; }

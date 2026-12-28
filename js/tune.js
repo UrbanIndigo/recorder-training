@@ -4,7 +4,7 @@
 // logic for "follow" mode, where the music waits for you to play each note.
 // No DOM code, so it can be unit tested.
 
-import { memoryExercise } from './memory.js?v=4.5';
+import { memoryExercise } from './memory.js?v=4.6';
 
 /** Keys to play in (sounding pitch class of the home note; sharps and flats fit the app's spelling). */
 export const KEYS = [
@@ -109,6 +109,23 @@ export function followTargets(exercise) {
   return out;
 }
 
+/**
+ * The tuning reference (Hz for A) that makes a note heard at `heardMidi`,
+ * measured against `a4`, come out as `wantMidi`. For when the fingering is
+ * right but every note reads sharp or flat: a baroque-pitch recorder, the
+ * wrong reference in Settings, or a device that misreports its sample rate.
+ * Null if it's too far out (over 1.6 semitones) to be a tuning difference.
+ */
+export function matchedA4(heardMidi, wantMidi, a4) {
+  const off = heardMidi - wantMidi;
+  if (Math.abs(off) > 1.6) return null;
+  const hz = a4 * 2 ** (off / 12);
+  if (hz < 380 || hz > 510) return null;
+  // Close to a standard pitch (within 15 cents): use that.
+  const standard = [440, 415].find((s) => Math.abs(12 * Math.log2(hz / s)) < 0.15);
+  return standard ?? Math.round(hz);
+}
+
 export const HOLD_SECONDS = 0.18; // a note held steadily this long counts
 const TOLERANCE = 0.5; // semitones either side; recorders aren't always bang in tune
 
@@ -127,6 +144,8 @@ export class Follower {
     this.note = null; // the note being held
     this.used = false; // this held note has already counted
     this.wrongs = 0;
+    this.samples = []; // pitch readings of the held note
+    this.wrongsHere = 0; // wrong notes since the last right one
     this.misses = new Set(); // target positions you played wrong at least once
   }
 
@@ -152,19 +171,34 @@ export class Follower {
       this.note = near;
       this.since = t;
       this.used = false;
+      this.samples = [midi];
       return null;
     }
+    this.samples.push(midi);
     if (this.used || t - this.since < HOLD_SECONDS) return null;
     this.used = true;
     const want = this.current.midi;
     if (Math.abs(midi - want) <= TOLERANCE) {
       const hit = { kind: 'hit', target: this.current, pos: this.pos, clean: !this.misses.has(this.pos) };
       this.pos++;
+      this.wrongsHere = 0;
       return hit;
     }
     this.wrongs++;
+    this.wrongsHere++;
     this.misses.add(this.pos);
-    return { kind: 'wrong', target: this.current, pos: this.pos, played: near };
+    const sorted = [...this.samples].sort((a, b) => a - b);
+    return { kind: 'wrong', target: this.current, pos: this.pos, played: near, midi: sorted[sorted.length >> 1] };
+  }
+
+  /** The tuning was wrong, not the player: forget the wrong tries at this note and listen afresh. */
+  forgive() {
+    this.wrongs -= this.wrongsHere;
+    this.wrongsHere = 0;
+    this.misses.delete(this.pos);
+    this.note = null;
+    this.since = null;
+    this.used = false;
   }
 
   /** How it went: notes right first time out of all of them. */

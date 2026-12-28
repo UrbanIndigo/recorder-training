@@ -4,12 +4,12 @@
 // the next. Step mode does one round at a time. You choose how many bars;
 // passing makes the rhythms harder, struggling makes them easier.
 
-import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, barVerdict, resultMarks, playedBeats } from './rhythm.js?v=4.5';
-import { RhythmSheet } from './notation.js?v=4.5';
-import { scheduleBarClicks, clicksPerBar, clickIndex } from './rhythm-play.js?v=4.5';
-import { writtenMidi, rhythmPitches, checksPitch } from './recorders.js?v=4.5';
-import { bindTapPad } from './tap-input.js?v=4.5';
-import { newMemory, recordRound, readingTime, PASS, MAX_BARS, METER_CHOICES, memoryExercise, levelFits, stepLevel, VIEW_CHOICES, roundTimeline, verdictWord } from './memory.js?v=4.5';
+import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, barVerdict, resultMarks, playedBeats } from './rhythm.js?v=4.6';
+import { RhythmSheet } from './notation.js?v=4.6';
+import { scheduleBarClicks, clicksPerBar, clickIndex } from './rhythm-play.js?v=4.6';
+import { writtenMidi, rhythmPitches, checksPitch } from './recorders.js?v=4.6';
+import { bindTapPad } from './tap-input.js?v=4.6';
+import { newMemory, recordRound, readingTime, PASS, MAX_BARS, METER_CHOICES, memoryExercise, levelFits, stepLevel, VIEW_CHOICES, roundTimeline, verdictWord } from './memory.js?v=4.6';
 
 const CHANGE_TEXT = {
   harder: (m) => `🚀 Two in a row! Harder rhythms: ${LEVELS[m.level - 1].name}.`,

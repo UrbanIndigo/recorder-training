@@ -3,14 +3,14 @@
 // fingering if you want it); "In time" gives a count-in and marks both
 // the rhythm and the notes.
 
-import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, resultMarks, playedBeats } from './rhythm.js?v=4.5';
-import { RhythmSheet } from './notation.js?v=4.5';
-import { scheduleBarClicks, clicksPerBar, clickIndex, playDemo } from './rhythm-play.js?v=4.5';
-import { writtenMidi } from './recorders.js?v=4.5';
-import { noteInfo } from './music.js?v=4.5';
-import { fingeringFor } from './ear.js?v=4.5';
-import { fingeringSvg } from './ear-view.js?v=4.5';
-import { KEYS, RANGES, generateTune, followTargets, Follower } from './tune.js?v=4.5';
+import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, resultMarks, playedBeats } from './rhythm.js?v=4.6';
+import { RhythmSheet } from './notation.js?v=4.6';
+import { scheduleBarClicks, clicksPerBar, clickIndex, playDemo } from './rhythm-play.js?v=4.6';
+import { writtenMidi } from './recorders.js?v=4.6';
+import { noteInfo } from './music.js?v=4.6';
+import { fingeringFor } from './ear.js?v=4.6';
+import { fingeringSvg } from './ear-view.js?v=4.6';
+import { KEYS, RANGES, generateTune, followTargets, Follower, matchedA4 } from './tune.js?v=4.6';
 
 const BAR_CHOICES = [2, 4, 8];
 
@@ -58,6 +58,30 @@ export function initTuneView(d) {
     d.save();
     if (active?.kind === 'follow') showCurrent(active);
   });
+  // "My fingering is right": retune the app to the recorder, or undo that.
+  let retune = null; // the A (Hz) the button would switch to
+  $('tn-match').addEventListener('click', () => {
+    const before = state.a4;
+    if (retune == null) return;
+    d.setA4(retune);
+    showInfo();
+    const undoing = $('tn-match').dataset.undo === '1';
+    if (active?.kind === 'follow') {
+      active.follower.forgive();
+      showCurrent(active);
+    }
+    $('tn-said').textContent = `Tuned to A = ${state.a4} Hz. Play the note again.`;
+    $('tn-said').className = 'tn-said';
+    if (undoing) offerRetune(null);
+    else offerRetune(before, 'Undo', true);
+  });
+  function offerRetune(hz, label = '', undo = false) {
+    retune = hz;
+    $('tn-match').hidden = hz == null;
+    $('tn-match').textContent = label;
+    $('tn-match').dataset.undo = undo ? '1' : '';
+  }
+
   const setBpm = (bpm) => {
     state.bpm = Math.max(40, Math.min(140, bpm));
     $('tn-bpm').textContent = String(state.bpm);
@@ -111,9 +135,8 @@ export function initTuneView(d) {
     $('tn-results').hidden = true;
     $('tn-now').hidden = true;
     $('tn-error').hidden = true;
-    const key = KEYS.find((k) => k.id === tune.keyId);
-    const notes = tune.scale.map((m) => noteInfo(writtenMidi(d.recorder(), m)).name);
-    $('tn-info').textContent = `${key.name} (${key.sig}) on the ${d.recorder().shortName} · notes: ${notes.join(' ')} · starts on ${noteName(followTargets(tune)[0].midi)}`;
+    offerRetune(null);
+    showInfo();
     renderBeats(null);
     syncControls();
     setStatus(
@@ -121,6 +144,25 @@ export function initTuneView(d) {
         ? 'Press Start, then play the tune at your own pace. Each note turns green when the mic hears it, and the next one lights up.'
         : `Press Start for a count-in of ${clicksPerBar(meterOf(tune))}, then play the tune in time. You'll be marked on the rhythm and the notes.`,
     );
+  }
+
+  function showInfo() {
+    const key = KEYS.find((k) => k.id === tune.keyId);
+    const notes = tune.scale.map((m) => noteInfo(writtenMidi(d.recorder(), m)).name);
+    $('tn-info').textContent = `${key.name} (${key.sig}) on the ${d.recorder().shortName} · notes: ${notes.join(' ')} · starts on ${noteName(followTargets(tune)[0].midi)} · tuned to A = ${state.a4} Hz`;
+  }
+
+  /** e.g. "F♯ +12 cents, 733 Hz". */
+  function heardText(midi, freq) {
+    const cents = Math.round((midi - Math.round(midi)) * 100);
+    return `${noteName(Math.round(midi))} ${cents > 0 ? '+' : cents < 0 ? '−' : ''}${Math.abs(cents)} cents, ${Math.round(freq)} Hz`;
+  }
+
+  /** Name the wrong note; the same name in another octave needs saying which. */
+  function wrongText(played, want) {
+    const name = noteName(want);
+    if (noteName(played) !== name) return `That's ${noteName(played)}. This one is ${name}.`;
+    return played > want ? `Right name, but that's a higher ${name}. Play the lower one.` : `Right name, but that's a lower ${name}. Play the higher one.`;
   }
 
   const noteName = (midi) => noteInfo(writtenMidi(d.recorder(), midi)).name;
@@ -189,16 +231,19 @@ export function initTuneView(d) {
       if (run.cancelled) return;
       d.setLevel($('tn-mic'), reading);
       const heard = reading.freq && reading.rms >= reading.gate ? d.pitchToMidi(reading.freq) : null;
-      $('tn-heard').textContent = heard != null ? `Hearing: ${noteName(Math.round(heard))}` : 'Hearing: –';
+      $('tn-heard').textContent = heard != null ? `Hearing: ${heardText(heard, reading.freq)}` : 'Hearing: –';
       const r = run.follower.push(reading.audioTime, heard);
       if (!r) return;
       if (r.kind === 'hit') {
         mark(run, r.target, r.clean ? 'good' : 'close');
+        offerRetune(null);
         if (run.follower.done) return finishFollow(run);
         showCurrent(run);
       } else {
-        $('tn-said').textContent = `That's ${noteName(r.played)}. This one is ${noteName(r.target.midi)}.`;
+        $('tn-said').textContent = wrongText(r.played, r.target.midi);
         $('tn-said').className = 'tn-said wrong';
+        const hz = matchedA4(r.midi, r.target.midi, state.a4);
+        offerRetune(hz, `Sure it's ${noteName(r.target.midi)}? Tune the app to my recorder`);
         mark(run, r.target, 'wrong');
         setTimeout(() => {
           if (active === run && run.follower.current === r.target) mark(run, r.target, 'now');

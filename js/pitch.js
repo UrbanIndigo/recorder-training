@@ -52,7 +52,28 @@ export function detectPitch(buf, sampleRate, opts = {}) {
     let best = minTau;
     for (let t = minTau + 1; t <= maxTau; t++) if (cmnd[t] < cmnd[best]) best = t;
     if (cmnd[best] > maxAperiodicity) return { freq: null, clarity: 1 - cmnd[best], rms };
+    // In a breathy note, twice (or more times) the true period fits about as
+    // well, and noise decides which wins: take the shortest that's close.
     tau = best;
+    for (let k = Math.floor(best / minTau); k >= 2; k--) {
+      const mid = best / k;
+      const reach = Math.max(1, mid * 0.03);
+      let cand = -1;
+      for (let t = Math.max(minTau, Math.ceil(mid - reach)); t <= mid + reach; t++) if (cand < 0 || cmnd[t] < cmnd[cand]) cand = t;
+      if (cand > 0 && cmnd[cand] <= cmnd[best] * 1.25) {
+        tau = cand;
+        break;
+      }
+    }
+  }
+
+  // A strong overtone can make half the true period look good enough. If
+  // twice the period fits far better, that's the real one (for a genuine
+  // high note both fit equally well).
+  if (cmnd[tau] > 0.02 && 2 * tau + 2 <= maxTau) {
+    let twice = 2 * tau;
+    for (let t = 2 * tau - 2; t <= 2 * tau + 2; t++) if (cmnd[t] < cmnd[twice]) twice = t;
+    if (cmnd[twice] < cmnd[tau] * 0.3) tau = twice;
   }
 
   // Parabolic interpolation on the raw difference for sub-sample accuracy.
