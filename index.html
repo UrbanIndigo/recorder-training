@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1f6f5c">
   <title>Recorder Trainer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=4.8">
+  <link rel="stylesheet" href="css/styles.css?v=4.9">
 </head>
 <body>
   <header class="topbar">
@@ -37,6 +37,11 @@
           <span class="mode-icon" aria-hidden="true">🎶</span>
           <span class="mode-title">Play a Tune</span>
           <span class="mode-desc">A new random tune every time, written out for your recorder. Play it and the mic checks every note: note by note at your own pace, or in time with a count-in.</span>
+        </button>
+        <button class="mode-card" data-goto="piano">
+          <span class="mode-icon" aria-hidden="true">🎼</span>
+          <span class="mode-title">Piano Sheet Music</span>
+          <span class="mode-desc">Never-ending music for two hands. Set each hand's difficulty separately, or build up every line: right hand, left hand, then both.</span>
         </button>
         <button class="mode-card" data-goto="chords">
           <span class="mode-icon" aria-hidden="true">🎹</span>
@@ -86,7 +91,7 @@
           <small>Turn it up if your playing isn't picked up, down if background noise is. The Mic bar shows the level: it turns green when it hears you, and the line marks the cut-off.</small>
         </div>
       </details>
-      <p class="hint version">Version 4.8</p>
+      <p class="hint version">Version 4.9</p>
     </section>
 
     <!-- Long tone: choose note -->
@@ -931,6 +936,62 @@
       </div>
     </section>
 
+    <!-- Piano sheet music -->
+    <section class="view" id="view-piano" hidden>
+      <h2>Piano Sheet Music</h2>
+      <div id="pn-settings">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="pn-mode-straight">Never-ending</button>
+          <button class="tab" role="tab" id="pn-mode-build">Build it up</button>
+        </div>
+        <p class="mm-intro" id="pn-mode-text"></p>
+        <div class="rh-controls">
+          <label class="rh-field">Left hand
+            <select id="pn-left"></select>
+          </label>
+          <label class="rh-field">Right hand
+            <select id="pn-right"></select>
+          </label>
+          <label class="rh-field">Right-hand notes
+            <select id="pn-range">
+              <option value="five">Five notes (hand stays still)</option>
+              <option value="octave">One octave (hand moves)</option>
+            </select>
+          </label>
+          <label class="rh-field">Key
+            <select id="pn-key"></select>
+          </label>
+          <label class="rh-field">Sound
+            <select id="pn-sound">
+              <option value="click">Click only</option>
+              <option value="rest">Play the hand I'm resting</option>
+              <option value="both">Play both hands with me</option>
+            </select>
+          </label>
+          <label class="toggle"><input type="checkbox" id="pn-harder"> Get harder as I go</label>
+          <label class="toggle"><input type="checkbox" id="pn-names"> Show note names</label>
+        </div>
+      </div>
+      <div class="pn-bar-top">
+        <button class="btn primary" id="pn-start">▶ Start</button>
+        <button class="btn secondary" id="pn-stop" hidden>■ Stop</button>
+        <button class="btn secondary" id="pn-easier">Too hard</button>
+        <button class="btn secondary" id="pn-tougher">Too easy</button>
+        <div class="stepper">
+          <button class="icon-btn" id="pn-slower" aria-label="Slower">−</button>
+          <span><span id="pn-bpm">60</span> bpm</span>
+          <button class="icon-btn" id="pn-faster" aria-label="Faster">+</button>
+        </div>
+      </div>
+      <p class="tn-info" id="pn-levels"></p>
+      <div class="sheet-card pn-stage" id="pn-stage"><div class="pn-page" id="pn-page"></div></div>
+      <div class="transport pn-transport">
+        <div class="beat-row small" id="pn-beats" aria-hidden="true"></div>
+        <div><b id="pn-pass"></b> <span class="rh-status" id="pn-status" aria-live="polite"></span></div>
+      </div>
+      <p class="hint" id="pn-tip"></p>
+    </section>
+
     <!-- Piano chords -->
     <section class="view" id="view-chords" hidden>
       <h2>Piano Chords</h2>
@@ -1019,7 +1080,7 @@
     <button class="btn primary small" id="load-error-reload">Reload</button>
   </p>
   <script>
-    window.APP_VERSION = '4.8';
+    window.APP_VERSION = '4.9';
     // If the app hasn't started after a few seconds, offer a fresh reload.
     setTimeout(function () {
       if (window.appReady) return;
@@ -1030,6 +1091,6 @@
       };
     }, 4000);
   </script>
-  <script type="module" src="js/app.js?v=4.8"></script>
+  <script type="module" src="js/app.js?v=4.9"></script>
 </body>
 </html>

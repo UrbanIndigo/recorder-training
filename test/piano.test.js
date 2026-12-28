@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pianoSection, stepDifficulty, beamGroups, handPosition, RIGHT_LEVELS, LEFT_LEVELS } from '../js/piano.js';
+import { KEYS } from '../js/tune.js';
+
+function seeded(seed) {
+  return () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+}
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+
+test('every level gives full bars, in the key, within reach of each hand', () => {
+  for (const key of KEYS) for (const r of RIGHT_LEVELS) for (const l of LEFT_LEVELS) for (const range of ['five', 'octave']) {
+    const s = pianoSection({ keyId: key.id, right: r.id, left: l.id, range, random: seeded(r.id * 31 + l.id * 7 + key.pc) });
+    const home = handPosition(key.id);
+    assert.equal(s.bars.length, 4);
+    for (const bar of s.bars) for (const hand of ['right', 'left']) {
+      let beat = 0;
+      for (const e of bar[hand]) {
+        assert.equal(e.beat, beat);
+        beat += e.beats;
+        assert.equal(e.midis.length > 0, !e.rest);
+        for (const m of e.midis) {
+          assert.ok(MAJOR.includes((((m - key.pc) % 12) + 12) % 12), `${key.id} ${m}`);
+          const up = m - home[hand];
+          assert.ok(up >= 0 && up <= (hand === 'right' && range === 'octave' ? 12 : 7), `${hand} ${up}`);
+        }
+      }
+      assert.equal(beat, 4);
+    }
+  }
+});
+
+test('hands never overlap in "take turns", and level 0 has no left hand', () => {
+  for (let seed = 1; seed < 20; seed++) {
+    const turns = pianoSection({ right: 4, left: 1, random: seeded(seed) });
+    turns.bars.forEach((b) => assert.equal(b.right.every((e) => e.rest) || b.left.every((e) => e.rest), true));
+    assert.ok(turns.bars.some((b) => b.left.some((e) => !e.rest)));
+    assert.ok(pianoSection({ right: 2, left: 0, random: seeded(seed) }).bars.every((b) => b.left[0].barRest));
+  }
+});
+
+test('when the hands play together on beat 1 they agree', () => {
+  // No seconds, sevenths or tritones between the hands on the first beat.
+  for (let seed = 1; seed < 80; seed++) {
+    for (const left of [2, 3, 4, 5, 6]) {
+      for (const bar of pianoSection({ right: 2, left, range: 'octave', random: seeded(seed) }).bars) {
+        const top = bar.right[0].midis[0];
+        for (const m of bar.left[0].midis) assert.ok(![1, 2, 6, 10, 11].includes((top - m) % 12), `level ${left}: ${m} ${top}`);
+      }
+    }
+  }
+});
+
+test('harder moves the left hand first, then the right; easier undoes it', () => {
+  assert.deepEqual(stepDifficulty({ right: 3, left: 2 }, 1), { right: 3, left: 3 });
+  assert.deepEqual(stepDifficulty({ right: 3, left: 7 }, 1), { right: 4, left: 7 });
+  assert.deepEqual(stepDifficulty({ right: 6, left: 7 }, 1), { right: 6, left: 7 });
+  assert.deepEqual(stepDifficulty({ right: 3, left: 3 }, -1), { right: 3, left: 2 });
+  assert.deepEqual(stepDifficulty({ right: 3, left: 1 }, -1), { right: 2, left: 1 });
+  assert.deepEqual(stepDifficulty({ right: 1, left: 1 }, -1), { right: 1, left: 1 });
+});
+
+test('beams: eighths in fours, sixteenths by the beat, none across the middle', () => {
+  const ev = (lengths) => { let beat = 0; return lengths.map((beats) => { const e = { beat, beats }; beat += beats; return e; }); };
+  assert.deepEqual(beamGroups(ev(Array(8).fill(0.5))), [[0, 1, 2, 3], [4, 5, 6, 7]]);
+  assert.deepEqual(beamGroups(ev([0.25, 0.25, 0.25, 0.25, 1, 2])), [[0, 1, 2, 3]]);
+  assert.deepEqual(beamGroups(ev([1, 0.5, 0.25, 0.25, 2])), [[1, 2, 3]]);
+  assert.deepEqual(beamGroups(ev([1, 1, 0.5, 0.5, 1])), [[2, 3]]);
+  assert.deepEqual(beamGroups(ev([0.5, 1, 0.5, 2])), []);
+});

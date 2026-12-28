@@ -2,10 +2,10 @@
 // printed music (short notes closer together, long notes with more room),
 // so the layout doesn't give the timing away.
 
-import { diatonicStep, noteInfo } from './music.js?v=4.8';
-import { meterOf, soundingNotes } from './rhythm.js?v=4.8';
+import { diatonicStep, noteInfo } from './music.js?v=4.9';
+import { meterOf, soundingNotes } from './rhythm.js?v=4.9';
 
-const GAP = 10; // staff line spacing
+export const GAP = 10; // staff line spacing
 const STAFF_TOP = 34; // within each line block (room above for bar badges); more for high notes
 const STEM = 3.3 * GAP;
 const MIDDLE = 4; // staff position of the middle line (0 = bottom line)
@@ -14,7 +14,7 @@ const PREFIX = 40; // clef
 const RIGHT = 8;
 const SIG_STEP = 10; // width of each sharp or flat in the key signature
 // Where key signature signs sit on a treble staff (0 = bottom line); two lower in bass clef.
-const SIG_POS = { 'F♯': 8, 'C♯': 5, 'G♯': 9, 'D♯': 6, 'B♭': 4, 'E♭': 7, 'A♭': 3, 'D♭': 6 };
+export const SIG_POS = { 'F♯': 8, 'C♯': 5, 'G♯': 9, 'D♯': 6, 'B♭': 4, 'E♭': 7, 'A♭': 3, 'D♭': 6 };
 
 const svgNs = 'http://www.w3.org/2000/svg';
 
@@ -614,11 +614,11 @@ function countSyllable(beatInBar) {
   return '';
 }
 
-function head(x, y, filled) {
+export function head(x, y, filled) {
   return `<ellipse class="${filled ? 'head' : 'head hollow'}" cx="${x}" cy="${y}" rx="6.2" ry="4.5" transform="rotate(-20 ${x} ${y})"/>`;
 }
 
-function ledgers(x, step, bottom) {
+export function ledgers(x, step, bottom) {
   const out = [];
   for (let s = -2; s >= step; s -= 2) {
     const y = bottom - s * (GAP / 2);
@@ -640,13 +640,13 @@ function writtenValue(e) {
 }
 
 /** Beams (or flags) for a written value: 1 for eighths, 2 sixteenths, 3 thirty-seconds. */
-function beamCount(v) {
+export function beamCount(v) {
   if (v <= 0.125 + 1e-9) return 3;
   if (v <= 0.25 + 1e-9) return 2;
   return 1;
 }
 
-function noteGlyph(e, x, y, step, bottom) {
+export function noteGlyph(e, x, y, step, bottom) {
   const v = writtenValue(e);
   const filled = v <= 1;
   const out = [head(x, y, filled), ledgers(x, step, bottom)];
@@ -678,7 +678,7 @@ function dotsGlyph(e, x, y, step) {
   return out;
 }
 
-function restGlyph(beats, x, mid) {
+export function restGlyph(beats, x, mid) {
   if (beats <= 0.25 + 1e-9) {
     // Sixteenth rest: an eighth rest with a second hook.
     return `<circle class="rest-fill" cx="${x - 1.5}" cy="${mid - 5}" r="2.2"/><circle class="rest-fill" cx="${x - 3.5}" cy="${mid + 1}" r="2.2"/><path class="rest-stroke thin" d="M${x - 1.5} ${mid - 3.3} Q${x + 2} ${mid - 2.5} ${x + 5} ${mid - 7} L${x - 1.5} ${mid + 13} M${x - 3.5} ${mid + 2.7} Q${x} ${mid + 3.5} ${x + 3.2} ${mid - 0.5}"/>`;

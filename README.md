@@ -107,6 +107,15 @@ A new random tune every time, written out for the recorder chosen in the top cor
 - **Everything a semitone out?** The screen shows the tuning reference in use, and what the mic hears in cents and Hz. If a note reads up to about a semitone and a half off and you're sure of the fingering, **Tune the app to my recorder** sets the reference (Settings, Tuning reference) from the note you just played, for every mode. Undo puts it back.
 - **🔊 Hear it** plays the tune with a moving playhead.
 
+### Piano Sheet Music
+
+Never-ending music for two hands on a grand staff, made up as you go. The app can't hear a piano, so nothing is marked: it keeps the click, scrolls steadily and shades the bar you're in, until you press Stop.
+
+- **A level for each hand.** The left hand's levels go by how independent it has to be: right hand only, hands take turns, one long note a bar, two half notes, two-note chords, steady quarter notes, broken chords in eighths, then its own tune. The right hand's go by rhythm, from whole notes to sixteenths and syncopation.
+- **Too hard / Too easy** (or the ↓ and ↑ keys) changes the level from the next new line without stopping. The left hand changes first. **Get harder as I go** steps up every 16 bars.
+- **Build it up:** each four bars comes round four times, with a count-in each time: right hand alone, left hand alone, then both together twice. The resting hand is greyed out, and the app can play it for you.
+- **Hands stay put:** both hands keep to five notes (the right can use an octave), in C, G, F, D or B♭ major, and the hands agree on the main beats. It tells you where to put your thumb and little finger. Note names are optional.
+
 ### Piano Chords
 
 Asks for a chord, like **G major, 1st inversion (G/B)**. You play it on the piano, tap **Show answer** to compare (keyboard picture with the bass note marked, note names, and **Hear it** to listen), then mark yourself honestly: **I got it** or **I didn't**. Then straight on to the next chord.
@@ -238,6 +247,7 @@ Code layout (`js/`):
 - `anatomy.js`, `decks.js`: the body diagrams (muscles, skeleton) with what each part does, and the ready-made decks
 - `learn-view.js`: the Learn screen
 - `memory.js`, `memory-view.js`: Rhythm Memory: moving up and down, and the screen
+- `piano.js`, `grandstaff.js`, `piano-view.js`: Piano Sheet Music: the two-handed music and its levels, drawing the grand staff, and the screen
 - `tune.js`, `tune-view.js`: Play a Tune: melodies in a key for each recorder, the note-by-note follower, and the screen
 - `dance.js`: dance improv: starter moves, cues, speed and variety scoring, forgiving move-name matching (no DOM code, unit tested)
 - `dance-audio.js`, `dance-view.js`: the forró and salsa grooves, and the Dance Improv screen

@@ -785,3 +785,16 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 .wrong-notes .wn-want { fill: var(--good); }
 /* In Play a Tune the red note is the one you played; the written one stays black. */
 #tn-sheet .s-wrong:not(.strip-played) { color: var(--text); }
+
+/* Piano Sheet Music */
+.pn-bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
+.pn-stage { height: 440px; overflow: hidden; padding: 8px 8px 0; position: relative; scroll-margin-top: 170px; }
+.pn-page { position: relative; will-change: transform; }
+.pn-section { padding-top: 1px; }
+.pn-tag { display: inline-block; margin: 6px 0 0 14px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font-size: 0.78rem; font-weight: 700; }
+.pn-transport { margin-top: 10px; min-height: 34px; }
+.grand .pn-bar { fill: transparent; }
+.grand .pn-bar.now { fill: color-mix(in srgb, var(--accent) 13%, transparent); }
+.grand .brace { fill: none; stroke: var(--text); stroke-width: 2.2; }
+.grand .pn-name { fill: var(--text-muted); font: 600 11px system-ui, sans-serif; text-anchor: middle; }
+.pn-section[data-hands="right"] .hand-left, .pn-section[data-hands="left"] .hand-right { opacity: 0.22; }
