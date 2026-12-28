@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pianoSection, stepDifficulty, beamGroups, handPosition, RIGHT_LEVELS, LEFT_LEVELS } from '../js/piano.js';
+import { pianoSection, stepDifficulty, beamGroups, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swung, signsFor } from '../js/piano.js';
 import { KEYS } from '../js/tune.js';
 
 function seeded(seed) {
@@ -67,4 +67,44 @@ test('beams: eighths in fours, sixteenths by the beat, none across the middle', 
   assert.deepEqual(beamGroups(ev([1, 0.5, 0.25, 0.25, 2])), [[1, 2, 3]]);
   assert.deepEqual(beamGroups(ev([1, 1, 0.5, 0.5, 1])), [[2, 3]]);
   assert.deepEqual(beamGroups(ev([0.5, 1, 0.5, 2])), []);
+});
+
+test('every style and level: full bars, playable notes, spelled right', () => {
+  const NAT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  for (const style of Object.keys(STYLES)) for (const key of KEYS) for (const r of RIGHT_LEVELS) for (const l of LEFT_LEVELS) for (let index = 0; index < 3; index++) {
+    const s = pianoSection({ style, index, keyId: key.id, right: r.id, left: l.id, range: 'octave', random: seeded(index + r.id * 31 + l.id * 7 + key.pc) });
+    const home = handPosition(key.id);
+    for (const bar of s.bars) for (const hand of ['right', 'left']) {
+      assert.equal(bar[hand].reduce((a, e) => a + e.beats, 0), 4, `${style} ${r.id} ${l.id}`);
+      for (const e of bar[hand]) {
+        const up = e.midis.map((m) => m - home[hand]);
+        for (const u of up) assert.ok(u >= -4 && u <= (hand === 'right' ? 12 : 19), `${style} ${hand} ${l.id} ${u}`);
+        if (up.length) assert.ok(Math.max(...up) - Math.min(...up) <= 12, 'one hand can reach it');
+        for (const n of e.notes) {
+          const shift = { '': 0, '♯': 1, '♭': -1 }[n.acc];
+          assert.notEqual(shift, undefined, `${style} ${key.id} ${n.name}`);
+          assert.equal((NAT[n.name[0]] + shift + 12) % 12, n.midi % 12);
+          if (!STYLES[style].dominant) assert.equal(signsFor(bar[hand], s.keySig).size, 0);
+        }
+      }
+    }
+  }
+});
+
+test('blues goes round in twelve bars with flat sevenths; jazz has sevenths', () => {
+  const symbols = [0, 1, 2, 3].map((index) => pianoSection({ style: 'blues', index, left: 6, random: seeded(3) }).bars.map((b) => b.symbol).join(' '));
+  assert.deepEqual(symbols, ['C7 C7 C7 C7', 'F7 F7 C7 C7', 'G7 F7 C7 G7', 'C7 C7 C7 C7']);
+  const names = pianoSection({ style: 'blues', index: 1, left: 6, random: seeded(3) }).bars[0].left.map((e) => e.notes[0].name);
+  assert.deepEqual(names, ['F', 'A', 'C', 'D', 'E♭', 'D', 'C', 'A']);
+  const jazz = new Set();
+  for (let i = 0; i < 30; i++) pianoSection({ style: 'jazz', random: seeded(i) }).bars.forEach((b) => jazz.add(b.symbol));
+  assert.deepEqual([...jazz].sort(), ['Am7', 'Cmaj7', 'Dm7', 'Em7', 'G7']);
+});
+
+test('swing makes the first eighth long and leaves the beats alone', () => {
+  assert.equal(swung(1, true), 1);
+  assert.ok(Math.abs(swung(1.5, true) - 5 / 3) < 1e-9);
+  assert.equal(swung(1.5, false), 1.5);
+  assert.equal(leftLevel('jazz', 5).name, 'Walking bass');
+  assert.equal(leftLevel('jazz', 2).name, 'One long note a bar');
 });

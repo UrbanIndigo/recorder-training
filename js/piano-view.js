@@ -2,12 +2,13 @@
 // a piano, so nothing is marked: it keeps the beat, scrolls the music, and
 // you say when it's too hard or too easy.
 
-import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=4.9';
-import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, PASSES, SECTION_BARS, BEATS } from './piano.js?v=4.9';
-import { KEYS } from './tune.js?v=4.9';
-import { noteInfo, midiToFreq } from './music.js?v=4.9';
-import { createPlaybackContext, scheduleTone } from './audio.js?v=4.9';
-import { scheduleBarClicks } from './rhythm-play.js?v=4.9';
+import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.0';
+import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.0';
+import { KEYS } from './tune.js?v=5.0';
+import { noteInfo } from './music.js?v=5.0';
+import { createPlaybackContext } from './audio.js?v=5.0';
+import { schedulePiano } from './piano-sound.js?v=5.0';
+import { scheduleBarClicks } from './rhythm-play.js?v=5.0';
 
 const AHEAD = 3; // sections kept written out beyond the current one
 const HARDER_EVERY = 4; // sections before "get harder as I go" steps up
@@ -16,9 +17,10 @@ const PASS_TEXT = { right: 'Right hand alone', left: 'Left hand alone', both: 'B
 
 export function initPianoView(d) {
   const { $, state } = d;
-  state.piano = { key: 'C', right: 2, left: 2, range: 'five', bpm: 60, mode: 'straight', sound: 'click', harder: false, names: false, ...state.piano };
+  state.piano = { style: 'classical', key: 'C', right: 2, left: 2, range: 'five', bpm: 60, mode: 'straight', sound: 'click', harder: false, names: false, ...state.piano };
   const P = () => state.piano;
   let sections = []; // { data, el, sheet, tag }
+  let written = 0; // sections written, so a 12-bar blues comes round in order
   let sinceStep = 0; // sections written since the difficulty last changed
   let run = null;
   let shownY = 0;
@@ -27,7 +29,8 @@ export function initPianoView(d) {
 
   for (const k of KEYS) $('pn-key').add(new Option(k.name, k.id));
   for (const l of RIGHT_LEVELS) $('pn-right').add(new Option(`${l.id}. ${l.name}`, String(l.id)));
-  for (const l of LEFT_LEVELS) $('pn-left').add(new Option(l.id ? `${l.id}. ${l.name}` : l.name, String(l.id)));
+  for (const [id, st] of Object.entries(STYLES)) $('pn-style').add(new Option(st.name, id));
+  for (const l of LEFT_LEVELS) $('pn-left').add(new Option('', String(l.id)));
 
   const setting = (id, key, { parse = (v) => v, rewrite = true } = {}) => $(id).addEventListener('change', (e) => {
     P()[key] = e.target.type === 'checkbox' ? e.target.checked : parse(e.target.value);
@@ -35,6 +38,7 @@ export function initPianoView(d) {
     sync();
     if (rewrite) fresh();
   });
+  setting('pn-style', 'style');
   setting('pn-key', 'key');
   setting('pn-right', 'right', { parse: Number });
   setting('pn-left', 'left', { parse: Number });
@@ -78,7 +82,10 @@ export function initPianoView(d) {
 
   function sync() {
     const p = P();
-    for (const [id, key] of [['pn-key', 'key'], ['pn-right', 'right'], ['pn-left', 'left'], ['pn-range', 'range'], ['pn-sound', 'sound']]) $(id).value = String(p[key]);
+    if (!STYLES[p.style]) p.style = 'classical';
+    const style = STYLES[p.style];
+    for (const o of $('pn-left').options) o.textContent = `${o.value === '0' ? '' : `${o.value}. `}${leftLevel(p.style, Number(o.value)).name}`;
+    for (const [id, key] of [['pn-style', 'style'], ['pn-key', 'key'], ['pn-right', 'right'], ['pn-left', 'left'], ['pn-range', 'range'], ['pn-sound', 'sound']]) $(id).value = String(p[key]);
     $('pn-harder').checked = p.harder;
     $('pn-names').checked = p.names;
     $('pn-bpm').textContent = String(p.bpm);
@@ -86,15 +93,20 @@ export function initPianoView(d) {
     $('pn-mode-text').textContent = p.mode === 'build'
       ? 'Each four bars comes round four times: right hand, left hand, then both together twice. Then on to the next four.'
       : 'Keeps going for as long as you like. If you slip, skip to the next bar and join back in.';
-    const left = LEFT_LEVELS[p.left];
+    $('pn-right').options[5].textContent = `6. ${style.swing ? 'Syncopation' : RIGHT_LEVELS[5].name}`;
+    const left = leftLevel(p.style, p.left);
+    $('pn-style-text').textContent = style.about;
     const at = handPosition(p.key);
     const name = (m) => noteInfo(m).label;
-    $('pn-levels').textContent = `Left hand: ${left.name.toLowerCase()} · Right hand: ${RIGHT_LEVELS[p.right - 1].name.toLowerCase()}`;
-    $('pn-tip').textContent = `${left.tip} Start with your right thumb on ${name(at.right)}${p.left ? ` and left little finger on ${name(at.left)}` : ''}.`;
+    $('pn-levels').textContent = `${style.name}${style.swing ? ' (swing the eighths: long–short)' : ''} · Left hand: ${left.name.toLowerCase()} · Right hand: ${rightName(p.right)}`;
+    $('pn-tip').textContent = `${left.tip} Start with your right thumb on ${name(at.right)}${p.left && p.style === 'classical' ? ` and left little finger on ${name(at.left)}` : ''}.`;
     $('pn-start').hidden = !!run;
     $('pn-stop').hidden = !run;
     $('pn-settings').hidden = !!run;
   }
+
+  // Swung styles have no sixteenths: their top level is syncopation.
+  const rightName = (id) => (id === 6 && STYLES[P().style].swing ? 'syncopation' : RIGHT_LEVELS[id - 1].name.toLowerCase());
 
   const note = (text) => ($('pn-status').textContent = text);
 
@@ -114,7 +126,10 @@ export function initPianoView(d) {
     // Leave the line being played, and the next if it's about to start.
     const cur = run.now ? sections.indexOf(run.now.section) : 0;
     const keep = Math.max(cur, ...run.segments.map((s) => sections.indexOf(s.section)));
-    for (const s of sections.splice(keep + 1)) s.el.remove();
+    for (const s of sections.splice(keep + 1)) {
+      s.el.remove();
+      written--;
+    }
     fill(keep);
     note(dir > 0 ? 'Harder from the next new line.' : 'Easier from the next new line.');
   }
@@ -126,8 +141,8 @@ export function initPianoView(d) {
     let tag = '';
     if (run && P().harder && sinceStep >= HARDER_EVERY) {
       const next = stepDifficulty(P(), 1);
-      if (next.left !== P().left) tag = `Left hand: ${LEFT_LEVELS[next.left].name.toLowerCase()}`;
-      else if (next.right !== P().right) tag = `Right hand: ${RIGHT_LEVELS[next.right - 1].name.toLowerCase()}`;
+      if (next.left !== P().left) tag = `Left hand: ${leftLevel(P().style, next.left).name.toLowerCase()}`;
+      else if (next.right !== P().right) tag = `Right hand: ${rightName(next.right)}`;
       Object.assign(P(), next);
       sinceStep = 0;
       d.save();
@@ -140,7 +155,7 @@ export function initPianoView(d) {
     if (tag) el.append(Object.assign(document.createElement('div'), { className: 'pn-tag', textContent: `New · ${tag}` }));
     el.append(staff);
     $('pn-page').append(el);
-    const data = pianoSection({ keyId: P().key, right: P().right, left: P().left, range: P().range });
+    const data = pianoSection({ keyId: P().key, right: P().right, left: P().left, range: P().range, style: P().style, index: written++ });
     sections.push({ data, el, staff, sheet: new GrandStaff(staff, data, { names: P().names, showTime: sections.length === 0 }) });
   }
 
@@ -152,6 +167,7 @@ export function initPianoView(d) {
     stop();
     sections = [];
     sinceStep = 0;
+    written = 0;
     $('pn-page').replaceChildren();
     fill(0);
     shownY = 0;
@@ -196,10 +212,11 @@ export function initPianoView(d) {
     const start = t + (countIn ? BEATS * beat : 0);
     if (countIn) scheduleBarClicks(ctx, METER, t, beat, 1, 1);
     scheduleBarClicks(ctx, METER, start, beat, SECTION_BARS, 0.6);
-    const sounding = ['right', 'left'].filter((h) => P().sound === 'both' || (P().sound === 'rest' && hands !== 'both' && hands !== h));
+    const sounding = ['right', 'left'].filter((h) => P().sound === 'both' || P().sound === h || (P().sound === 'rest' && hands !== 'both' && hands !== h));
     section.data.bars.forEach((bar, b) => {
       for (const h of sounding) for (const e of bar[h]) for (const m of e.midis) {
-        scheduleTone(ctx, midiToFreq(m, state.a4), start + (b * BEATS + e.beat) * beat, e.beats * beat * 0.92);
+        const at = swung(e.beat, section.data.swing);
+        schedulePiano(ctx, m, start + (b * BEATS + at) * beat, (swung(e.beat + e.beats, section.data.swing) - at) * beat * 0.95, state.a4, 0.14);
       }
     });
     const end = start + SECTION_BARS * BEATS * beat;

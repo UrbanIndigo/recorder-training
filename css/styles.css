@@ -798,3 +798,15 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 .grand .brace { fill: none; stroke: var(--text); stroke-width: 2.2; }
 .grand .pn-name { fill: var(--text-muted); font: 600 11px system-ui, sans-serif; text-anchor: middle; }
 .pn-section[data-hands="right"] .hand-left, .pn-section[data-hands="left"] .hand-right { opacity: 0.22; }
+.grand .pn-chord { fill: var(--accent); font: 700 13px system-ui, sans-serif; }
+
+/* Chord Drill */
+.dr-types { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px 10px; margin: 0 0 6px; }
+.dr-types legend { font-size: 0.85rem; color: var(--text-muted); padding: 0 4px; }
+.dr-card { cursor: default; }
+.dr-timebar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin: 14px 0; }
+.dr-timebar > div { height: 100%; background: var(--accent); transform-origin: left; }
+.dr-answer.waiting { visibility: hidden; }
+.dr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.dr-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; align-content: start; }
+.dr-item span { color: var(--text-muted); font-size: 0.88rem; }

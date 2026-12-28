@@ -4,7 +4,7 @@
 // logic for "follow" mode, where the music waits for you to play each note.
 // No DOM code, so it can be unit tested.
 
-import { memoryExercise } from './memory.js?v=4.9';
+import { memoryExercise } from './memory.js?v=5.0';
 
 /** Keys to play in (sounding pitch class of the home note; sharps and flats fit the app's spelling). */
 export const KEYS = [

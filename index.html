@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1f6f5c">
   <title>Recorder Trainer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=4.9">
+  <link rel="stylesheet" href="css/styles.css?v=5.0">
 </head>
 <body>
   <header class="topbar">
@@ -38,15 +38,10 @@
           <span class="mode-title">Play a Tune</span>
           <span class="mode-desc">A new random tune every time, written out for your recorder. Play it and the mic checks every note: note by note at your own pace, or in time with a count-in.</span>
         </button>
-        <button class="mode-card" data-goto="piano">
-          <span class="mode-icon" aria-hidden="true">🎼</span>
-          <span class="mode-title">Piano Sheet Music</span>
-          <span class="mode-desc">Never-ending music for two hands. Set each hand's difficulty separately, or build up every line: right hand, left hand, then both.</span>
-        </button>
-        <button class="mode-card" data-goto="chords">
+        <button class="mode-card" data-goto="pianohome">
           <span class="mode-icon" aria-hidden="true">🎹</span>
-          <span class="mode-title">Piano Chords</span>
-          <span class="mode-desc">Play the chord it asks for, like G major in 1st inversion or Dsus4. Then reveal the answer, compare, and mark whether you got it.</span>
+          <span class="mode-title">Piano Training</span>
+          <span class="mode-desc">Never-ending sheet music for two hands (classical, pop, blues, jazz, bossa), and a chord drill that shows a new chord every few seconds.</span>
         </button>
         <button class="mode-card" data-goto="game">
           <span class="mode-icon" aria-hidden="true">🎮</span>
@@ -91,7 +86,7 @@
           <small>Turn it up if your playing isn't picked up, down if background noise is. The Mic bar shows the level: it turns green when it hears you, and the line marks the cut-off.</small>
         </div>
       </details>
-      <p class="hint version">Version 4.9</p>
+      <p class="hint version">Version 5.0</p>
     </section>
 
     <!-- Long tone: choose note -->
@@ -936,16 +931,102 @@
       </div>
     </section>
 
+    <!-- Piano training -->
+    <section class="view" id="view-pianohome" hidden>
+      <h2>Piano Training</h2>
+      <div class="mode-grid">
+        <button class="mode-card" data-goto="piano">
+          <span class="mode-icon" aria-hidden="true">🎼</span>
+          <span class="mode-title">Never-ending Sheet Music</span>
+          <span class="mode-desc">Read and play with two hands, for as long as you like. Pick a style and set each hand's difficulty separately, or build up every line hand by hand.</span>
+        </button>
+        <button class="mode-card" data-goto="drill">
+          <span class="mode-icon" aria-hidden="true">⚡</span>
+          <span class="mode-title">Chord Drill</span>
+          <span class="mode-desc">A new chord every 4 seconds, faster as you improve. Major, minor, diminished and augmented, with inversions and 7ths if you want them. Save the hard ones.</span>
+        </button>
+        <button class="mode-card" data-goto="chords">
+          <span class="mode-icon" aria-hidden="true">🎹</span>
+          <span class="mode-title">Chords at Your Own Pace</span>
+          <span class="mode-desc">Play the chord it asks for, then reveal the answer, compare, and mark whether you got it. Keeps your accuracy and speed for each type.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Chord drill -->
+    <section class="view" id="view-drill" hidden>
+      <h2>Chord Drill</h2>
+      <div id="dr-settings">
+        <p class="mm-intro">Play each chord before the next one appears. Press <b>That was hard</b> to save a chord and see it more often.</p>
+        <fieldset class="dr-types"><legend>Chords</legend><div class="ch-inv" id="dr-types"></div></fieldset>
+        <div class="rh-controls">
+          <label class="rh-field">7ths
+            <select id="dr-sevenths"></select>
+          </label>
+          <label class="rh-field">Inversions
+            <select id="dr-inversions"></select>
+          </label>
+          <label class="rh-field">Root notes
+            <select id="dr-roots">
+              <option value="white">White keys (C D E F G A B)</option>
+              <option value="all">All 12</option>
+            </select>
+          </label>
+          <label class="rh-field">Show the keys
+            <select id="dr-show">
+              <option value="now">Straight away</option>
+              <option value="half">Halfway through</option>
+              <option value="hard">Only when I press hard</option>
+            </select>
+          </label>
+          <label class="toggle"><input type="checkbox" id="dr-faster"> Speed up as I go</label>
+          <label class="toggle"><input type="checkbox" id="dr-sound"> Play the chord when the keys show</label>
+          <label class="toggle"><input type="checkbox" id="dr-only"> Only my hard chords</label>
+        </div>
+      </div>
+      <div class="pn-bar-top">
+        <button class="btn primary" id="dr-start">▶ Start</button>
+        <button class="btn secondary" id="dr-stop" hidden>■ Stop</button>
+        <div class="stepper">
+          <button class="icon-btn" id="dr-slower" aria-label="Slower">−</button>
+          <span id="dr-speed"></span>
+          <button class="icon-btn" id="dr-faster-btn" aria-label="Faster">+</button>
+        </div>
+      </div>
+      <div class="ch-prompt dr-card" id="dr-card" hidden>
+        <div class="ch-tag" id="dr-tag" hidden>One of your hard ones</div>
+        <div class="ch-name" id="dr-name"></div>
+        <div class="ch-inversion" id="dr-inversion"></div>
+        <div class="ch-symbol" id="dr-symbol"></div>
+        <div class="dr-timebar"><div id="dr-time"></div></div>
+        <div class="dr-answer" id="dr-answer">
+          <div id="dr-keys"></div>
+          <p class="ch-notes" id="dr-notes"></p>
+          <p class="ch-bass" id="dr-about"></p>
+        </div>
+      </div>
+      <div class="actions"><button class="btn bad-btn big" id="dr-hard" hidden>😬 That was hard</button></div>
+      <p class="rh-status" id="dr-status" aria-live="polite"></p>
+      <h3>My hard chords <span id="dr-hard-count"></span></h3>
+      <p class="hint" id="dr-hard-empty">Nothing saved yet. Chords you mark as hard are kept here, and come off once they've gone by four times without trouble.</p>
+      <ul class="dr-list" id="dr-hard-list"></ul>
+      <p class="hint">On a computer: Space for hard, ↑ and ↓ for the speed.</p>
+    </section>
+
     <!-- Piano sheet music -->
     <section class="view" id="view-piano" hidden>
-      <h2>Piano Sheet Music</h2>
+      <h2>Never-ending Sheet Music</h2>
       <div id="pn-settings">
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" id="pn-mode-straight">Never-ending</button>
           <button class="tab" role="tab" id="pn-mode-build">Build it up</button>
         </div>
         <p class="mm-intro" id="pn-mode-text"></p>
+        <p class="tn-info" id="pn-style-text"></p>
         <div class="rh-controls">
+          <label class="rh-field">Style
+            <select id="pn-style"></select>
+          </label>
           <label class="rh-field">Left hand
             <select id="pn-left"></select>
           </label>
@@ -965,6 +1046,8 @@
             <select id="pn-sound">
               <option value="click">Click only</option>
               <option value="rest">Play the hand I'm resting</option>
+              <option value="left">Play the left hand with me</option>
+              <option value="right">Play the right hand with me</option>
               <option value="both">Play both hands with me</option>
             </select>
           </label>
@@ -994,7 +1077,7 @@
 
     <!-- Piano chords -->
     <section class="view" id="view-chords" hidden>
-      <h2>Piano Chords</h2>
+      <h2>Chords at Your Own Pace</h2>
       <div class="ch-setup">
         <label class="rh-field">Practise
           <select id="ch-preset"></select>
@@ -1080,7 +1163,7 @@
     <button class="btn primary small" id="load-error-reload">Reload</button>
   </p>
   <script>
-    window.APP_VERSION = '4.9';
+    window.APP_VERSION = '5.0';
     // If the app hasn't started after a few seconds, offer a fresh reload.
     setTimeout(function () {
       if (window.appReady) return;
@@ -1091,6 +1174,6 @@
       };
     }, 4000);
   </script>
-  <script type="module" src="js/app.js?v=4.9"></script>
+  <script type="module" src="js/app.js?v=5.0"></script>
 </body>
 </html>

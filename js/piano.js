@@ -3,7 +3,8 @@
 // something different, so its levels are ordered by how independent it
 // has to be. No DOM code, so it can be unit tested.
 
-import { KEYS } from './tune.js?v=4.9';
+import { KEYS } from './tune.js?v=5.0';
+import { diatonicStep } from './music.js?v=5.0';
 
 export const SECTION_BARS = 4;
 export const BEATS = 4;
@@ -30,6 +31,69 @@ export const LEFT_LEVELS = [
   { id: 7, name: 'Its own tune', tip: 'Two tunes at once. Go slowly, and work out where the hands meet.' },
 ];
 
+/**
+ * Styles. Chords are scale degrees (0 = the home chord); `rhythms` are
+ * extra right-hand bars for the level they're listed under, and `left`
+ * renames the left-hand levels that differ from the classical ones.
+ */
+export const STYLES = {
+  classical: {
+    name: 'Classical',
+    about: 'Three simple chords, and hands that stay put.',
+    progressions: [[0, 3, 4, 0], [0, 4, 3, 4], [0, 0, 3, 4], [0, 4, 0, 3], [3, 0, 4, 0]],
+    left: {},
+  },
+  pop: {
+    name: 'Pop',
+    about: 'The four-chord songs: an open fifth in the left hand under a tune that pushes ahead of the beat.',
+    progressions: [[0, 4, 5, 3], [5, 3, 0, 4], [0, 5, 3, 4], [0, 3, 5, 4]],
+    rhythms: { 4: [[1, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 0.5, 1, 1]], 5: [[1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1.5, 0.5]], 6: [[0.5, 1, 0.5, 0.5, 0.5, 1], [0.5, 1, 0.5, 2]] },
+    left: { 4: ['Open fifths', 'Little finger and thumb, on 1 and 3.'], 5: ['Driving quarter notes', 'The low note repeats, with the fifth on beat 3.'], 6: ['Rolling eighths', 'Low, fifth, octave, fifth: rock your hand from side to side.'] },
+  },
+  blues: {
+    name: 'Blues',
+    about: 'A 12-bar blues going round and round. Swing the eighths: long, short.',
+    swing: true,
+    dominant: true,
+    blue: true,
+    // Twelve bars, so three sections in order.
+    form: [[0, 0, 0, 0], [3, 3, 0, 0], [4, 3, 0, 4]],
+    rhythms: { 4: [[0.5, 0.5, 1, 0.5, 0.5, 1], [1, 0.5, 0.5, 1, -1]], 5: [[0.5, 0.5, 0.5, 0.5, 2], [-0.5, 0.5, 1, 2], [1.5, 0.5, 1, -1]], 6: [[-0.5, 0.5, 0.5, 0.5, 1, 1], [0.5, 1, 0.5, 1, -1], [0.5, 1, 0.5, 0.5, 0.5, 1]] },
+    left: { 4: ['Shuffle chords', 'The fifth, then the sixth: only your thumb side moves.'], 5: ['Climbing quarter notes', '1 3 5 6 of each chord. Learn the shape once, then move it.'], 6: ['Boogie eighths', 'Up the chord and back down. Get it rolling before adding the right hand.'] },
+  },
+  jazz: {
+    name: 'Jazz',
+    about: 'Seventh chords that keep circling home (2–5–1). Swing the eighths: long, short.',
+    swing: true,
+    sevenths: true,
+    progressions: [[1, 4, 0, 5], [1, 4, 0, 0], [2, 5, 1, 4], [0, 5, 1, 4]],
+    rhythms: { 4: [[1, 0.5, 0.5, 1, 1], [1, 0.5, 0.5, 0.5, 0.5, 1]], 5: [[-0.5, 0.5, 1, 1, 1], [1.5, 0.5, 2], [0.5, 0.5, 0.5, 0.5, 2]], 6: [[-0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 1, 0.5, 0.5, 0.5, 1], [-0.5, 1, 0.5, 2]] },
+    left: { 4: ['Shell chords', 'Just the bottom note and the 7th: the two notes that say which chord it is.'], 5: ['Walking bass', 'A note on every beat, walking up the chord and stepping into the next one.'], 6: ['Off-beat chords', 'Beat 1, then just before beat 3, then rest. Say "one… and" out loud.'] },
+  },
+  bossa: {
+    name: 'Bossa nova',
+    about: 'Soft Brazilian jazz: straight, even eighths, with a gently rocking bass.',
+    sevenths: true,
+    progressions: [[0, 0, 1, 4], [1, 4, 0, 5], [0, 5, 1, 4]],
+    rhythms: { 4: [[1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]], 5: [[1.5, 0.5, 1, 1], [1.5, 0.5, 1.5, 0.5]], 6: [[0.5, 1, 0.5, 0.5, 0.5, 1], [-0.5, 0.5, 1, 0.5, 0.5, 1], [0.5, 1, 0.5, 2]] },
+    left: { 4: ['Shell chords', 'Just the bottom note and the 7th, on 1 and 3.'], 5: ['Two and two', 'The low note twice, then the fifth twice.'], 6: ['Bossa bass', 'Long, short, long, short: it leans into beats 3 and 1.'] },
+  },
+};
+
+/** What a left-hand level is called in a style, and how to go about it. */
+export function leftLevel(style, id) {
+  const special = STYLES[style]?.left[id];
+  return special ? { id, name: special[0], tip: special[1] } : LEFT_LEVELS[id];
+}
+
+/** Where a beat falls when the eighths are swung (long–short, about 2:1). */
+export function swung(beat, swing) {
+  const whole = Math.floor(beat + 1e-9);
+  const f = beat - whole;
+  if (!swing || f < 1e-9) return beat;
+  return whole + (f <= 0.5 ? (f / 0.5) * (2 / 3) : 2 / 3 + ((f - 0.5) / 0.5) * (1 / 3));
+}
+
 /** Which hand plays in each pass over a section. */
 export const PASSES = {
   straight: ['both'],
@@ -40,12 +104,36 @@ export const PASSES = {
 const HOME = { C: [60, 48], G: [67, 43], F: [65, 41], D: [62, 50], Bb: [70, 46] };
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const degreeMidi = (home, deg) => home + 12 * Math.floor(deg / 7) + MAJOR[((deg % 7) + 7) % 7];
+const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
 
-// Chords as the notes a left hand can reach without moving (0 = home note).
-const LEFT_CHORD = { I: [0, 2, 4], IV: [0, 3], V: [1, 4] };
-const ROOT = { I: 0, IV: 3, V: 4 };
-const CHORD_TONES = { I: [0, 2, 4], IV: [3, 5, 0], V: [4, 6, 1] };
-const PROGRESSIONS = [['I', 'IV', 'V', 'I'], ['I', 'V', 'IV', 'V'], ['I', 'I', 'IV', 'V'], ['I', 'V', 'I', 'IV'], ['IV', 'I', 'V', 'I']];
+/**
+ * A note of the key, or altered (alt −1 = flattened), with where it's
+ * written: a flattened third is still a third, whatever the key.
+ */
+function noteAt(home, deg, alt = 0) {
+  const midi = degreeMidi(home, deg) + alt;
+  const step = diatonicStep(home) + deg;
+  const plain = 12 * (Math.floor(step / 7) + 1) + LETTER_PC[((step % 7) + 7) % 7];
+  const acc = { '-2': '𝄫', '-1': '♭', 0: '', 1: '♯', 2: '𝄪' }[midi - plain];
+  return { midi, step, acc, name: 'CDEFGAB'[((step % 7) + 7) % 7] + acc };
+}
+
+// Chords a left hand can reach from one position (classical).
+const LEFT_CHORD = { 0: [0, 2, 4], 3: [0, 3], 4: [1, 4] };
+
+/** Semitones to add to a note to fit a chord: a blues 7th is always flat. */
+function alteration(style, root, deg) {
+  if (!style.dominant || (((deg - root) % 7) + 7) % 7 !== 6) return 0;
+  // Of the seventh chords on 1, 4 and 5 only the one on 5 has a flat 7th already.
+  return root === 4 ? 0 : -1;
+}
+
+/** Its name for above the staff, like Dm7. */
+function chordSymbol(style, root, home) {
+  const minor = [1, 2, 5].includes(root);
+  const seventh = style.dominant ? '7' : !style.sevenths ? '' : root === 4 || minor ? '7' : 'maj7';
+  return noteAt(home, root).name + (minor ? 'm' : '') + seventh;
+}
 
 const pick = (list, random) => list[Math.floor(random() * list.length)];
 
@@ -54,7 +142,7 @@ function layOut(lengths) {
   let beat = 0;
   return lengths.map((len) => {
     const beats = Math.abs(len);
-    const e = { beat, beats, midis: [] };
+    const e = { beat, beats, notes: [], midis: [] };
     if (len < 0) e.rest = true;
     if (beats === 1.5 || beats === 3) e.dotted = true;
     beat += beats;
@@ -62,10 +150,13 @@ function layOut(lengths) {
   });
 }
 
-const barRest = () => [{ beat: 0, beats: BEATS, midis: [], rest: true, barRest: true }];
+const play = (e, notes) => Object.assign(e, { notes, midis: notes.map((n) => n.midi) });
+
+const barRest = () => [{ beat: 0, beats: BEATS, notes: [], midis: [], rest: true, barRest: true }];
 
 /** A tune over a bar: mostly steps, landing on a chord note on beats 1 and 3. */
-function melody(events, chord, home, top, walk, random) {
+function melody(events, style, chord, home, top, walk, random) {
+  const chordNotes = (style.sevenths || style.dominant ? [0, 2, 4, 6] : [0, 2, 4]).map((t) => (chord + t) % 7);
   for (const e of events) {
     if (e.rest) continue;
     const r = random();
@@ -74,26 +165,60 @@ function melody(events, chord, home, top, walk, random) {
     let deg = walk.deg + dir * size;
     if (deg < 0 || deg > top) deg = walk.deg - dir * size;
     deg = Math.max(0, Math.min(top, deg));
-    if (e.beat % 2 === 0) {
-      const tones = Array.from({ length: top + 1 }, (_, d) => d).filter((d) => CHORD_TONES[chord].includes(d % 7));
+    const strong = e.beat % 2 === 0;
+    if (strong) {
+      const tones = Array.from({ length: top + 1 }, (_, d) => d).filter((d) => chordNotes.includes(d % 7));
       deg = tones.reduce((a, b) => (Math.abs(b - deg) < Math.abs(a - deg) ? b : a));
     }
     walk.deg = deg;
-    e.midis = [degreeMidi(home, deg)];
+    let alt = alteration(style, chord, deg);
+    // The blue note: a flat third, off the strong beats (or over the 4 chord, which has it anyway).
+    if (style.blue && deg % 7 === 2 && chord !== 3 && !strong && random() < 0.5) alt = -1;
+    play(e, [noteAt(home, deg, alt)]);
   }
   return events;
 }
 
-function leftBar(level, chord, home, walk, random) {
-  const tones = LEFT_CHORD[chord];
-  const low = tones[0], high = tones.at(-1), mid = tones[1];
-  const notes = (lengths, degs) => layOut(lengths).map((e, i) => ({ ...e, midis: [].concat(degs[i]).map((d) => degreeMidi(home, d)) }));
-  if (level === 2) return notes([4], [ROOT[chord]]);
-  if (level === 3) return notes([2, 2], [low, high]);
-  if (level === 4) return notes([2, 2], [[low, high], [low, high]]);
-  if (level === 5) return notes([1, 1, 1, 1], tones.length === 3 ? [low, mid, high, mid] : [low, high, low, high]);
-  if (level === 6) return notes(Array(8).fill(0.5), tones.length === 3 ? [low, high, mid, high, low, high, mid, high] : [low, high, low, high, low, high, low, high]);
-  return melody(layOut(pick([...RIGHT_LEVELS[1].bars, ...RIGHT_LEVELS[3].bars, ...RIGHT_LEVELS[4].bars.slice(0, 2)], random)), chord, home, 4, walk, random);
+/** The left hand's bar. `next` is the chord after, for a bass line to walk to. */
+function leftBar(level, style, chord, next, home, walk, random) {
+  const bar = (lengths, degs) => {
+    let i = 0;
+    return layOut(lengths).map((e) => (e.rest ? e : play(e, [].concat(degs[i++]).map((d) => noteAt(home, d, alteration(style, chord, d))))));
+  };
+  if (level === 7) return melody(layOut(pick([...RIGHT_LEVELS[1].bars, ...RIGHT_LEVELS[3].bars, ...RIGHT_LEVELS[4].bars.slice(0, 2)], random)), style, chord, home, 4, walk, random);
+  if (style === STYLES.classical) {
+    const tones = LEFT_CHORD[chord];
+    const low = tones[0], high = tones.at(-1), mid = tones[1];
+    if (level === 2) return bar([4], [chord]);
+    if (level === 3) return bar([2, 2], [low, high]);
+    if (level === 4) return bar([2, 2], [[low, high], [low, high]]);
+    if (level === 5) return bar([1, 1, 1, 1], tones.length === 3 ? [low, mid, high, mid] : [low, high, low, high]);
+    return bar(Array(8).fill(0.5), tones.length === 3 ? [low, high, mid, high, low, high, mid, high] : [low, high, low, high, low, high, low, high]);
+  }
+  const r = chord > 4 ? chord - 7 : chord; // the root, near the bottom
+  if (level === 2) return bar([4], [r]);
+  if (level === 3) return bar([2, 2], [r, r + 4]);
+  if (style === STYLES.pop) {
+    if (level === 4) return bar([2, 2], [[r, r + 4], [r, r + 4]]);
+    if (level === 5) return bar([1, 1, 1, 1], [r, r, r + 4, r]);
+    return bar(Array(8).fill(0.5), [r, r + 4, r + 7, r + 4, r, r + 4, r + 7, r + 4]);
+  }
+  if (style === STYLES.blues) {
+    if (level === 4) return bar([2, 2], [[r, r + 4], [r, r + 5]]);
+    if (level === 5) return bar([1, 1, 1, 1], [r, r + 2, r + 4, r + 5]);
+    return bar(Array(8).fill(0.5), [r, r + 2, r + 4, r + 5, r + 6, r + 5, r + 4, r + 2]);
+  }
+  if (level === 4) return bar([2, 2], [[r, r + 6], [r, r + 6]]);
+  if (style === STYLES.bossa) {
+    if (level === 5) return bar([1, 1, 1, 1], [r, r, r + 4, r + 4]);
+    return bar([1.5, 0.5, 1.5, 0.5], [r, r + 4, r + 4, r]);
+  }
+  if (level === 5) {
+    // Walk up the chord, then step into the next root from the side we're on.
+    const to = next > 4 ? next - 7 : next;
+    return bar([1, 1, 1, 1], [r, r + 2, r + 4, to >= r + 3 ? to - 1 : to + 1]);
+  }
+  return bar([1.5, 0.5, -2], [[r + 2, r + 6], [r + 2, r + 6]]);
 }
 
 /**
@@ -103,31 +228,57 @@ function leftBar(level, chord, home, walk, random) {
  * @param {number} o.right right-hand level (1–6)
  * @param {number} o.left left-hand level (0–7)
  * @param {'five'|'octave'} [o.range] right-hand notes: one hand position, or an octave
- * @returns {{keyId, keySig, right, left, bars: {chord, right: object[], left: object[]}[]}}
+ * @param {string} [o.style] a key of STYLES
+ * @param {number} [o.index] which section this is, for styles with a longer form
+ * @returns {{keyId, keySig, right, left, style, swing, bars: {chord, symbol, right: object[], left: object[]}[]}}
  */
-export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five', random = Math.random }) {
+export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five', style: styleId = 'classical', index = 0, random = Math.random }) {
+  const style = STYLES[styleId] || STYLES.classical;
   const key = KEYS.find((k) => k.id === keyId) || KEYS[0];
   const [rHome, lHome] = HOME[key.id];
   const top = range === 'octave' ? 7 : 4;
   const rWalk = { deg: pick([0, 2, 4], random) };
   const lWalk = { deg: pick([0, 2, 4], random) };
-  const own = RIGHT_LEVELS[right - 1].bars;
-  const easier = RIGHT_LEVELS[Math.max(0, right - 2)].bars;
-  const bars = pick(PROGRESSIONS, random).map((chord, b) => {
+  const extra = (level) => style.rhythms?.[level] || [];
+  // Sixteenths don't swing: swung styles use their own top level instead.
+  const own = style.swing && right === 6 ? extra(6) : [...RIGHT_LEVELS[right - 1].bars, ...extra(right), ...extra(right)];
+  const easier = [...RIGHT_LEVELS[Math.max(0, right - 2)].bars, ...extra(right - 1)];
+  const chords = style.form ? style.form[index % style.form.length] : pick(style.progressions, random);
+  const following = style.form ? style.form[(index + 1) % style.form.length][0] : 0;
+  const bars = chords.map((chord, b) => {
     const rhythm = () => layOut(pick(random() < 0.7 ? own : easier, random));
+    const symbol = style === STYLES.classical ? '' : chordSymbol(style, chord, rHome);
     if (left === 1) {
       // One hand plays the bar, the other the next.
       return b % 2 === 0
-        ? { chord, right: melody(rhythm(), chord, rHome, top, rWalk, random), left: barRest() }
-        : { chord, right: barRest(), left: melody(layOut(pick(RIGHT_LEVELS[Math.min(right, 2) - 1].bars, random)), chord, lHome, 4, lWalk, random) };
+        ? { chord, symbol, right: melody(rhythm(), style, chord, rHome, top, rWalk, random), left: barRest() }
+        : { chord, symbol, right: barRest(), left: melody(layOut(pick(RIGHT_LEVELS[Math.min(right, 2) - 1].bars, random)), style, chord, lHome, 4, lWalk, random) };
     }
     return {
       chord,
-      right: melody(rhythm(), chord, rHome, top, rWalk, random),
-      left: left === 0 ? barRest() : leftBar(left, chord, lHome, lWalk, random),
+      symbol,
+      right: melody(rhythm(), style, chord, rHome, top, rWalk, random),
+      left: left === 0 ? barRest() : leftBar(left, style, chord, chords[b + 1] ?? following, lHome, lWalk, random),
     };
   });
-  return { keyId: key.id, keySig: key.signs, right, left, bars };
+  return { keyId: key.id, keySig: key.signs, right, left, style: styleId, swing: !!style.swing, bars };
+}
+
+/**
+ * Sharps, flats and naturals to print beside a hand's notes in one bar:
+ * only where the key signature, or an earlier sign in the bar, says otherwise.
+ * @returns {Map<object, string>} note -> sign
+ */
+export function signsFor(events, keySig) {
+  const out = new Map();
+  const signature = new Map(keySig.map((n) => [n[0], n[1]]));
+  const inForce = new Map();
+  for (const e of events) for (const n of e.notes) {
+    const current = inForce.get(n.step) ?? signature.get(n.name[0]) ?? '';
+    if (n.acc !== current) out.set(n, n.acc || '♮');
+    inForce.set(n.step, n.acc);
+  }
+  return out;
 }
 
 /** Where to put each hand: sounding MIDI of the right thumb and the left little finger. */

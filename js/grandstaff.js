@@ -2,9 +2,8 @@
 // joined by a brace), with notes that sound together lined up. Spaced like
 // printed music.
 
-import { diatonicStep, noteInfo } from './music.js?v=4.9';
-import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=4.9';
-import { BEATS, beamGroups } from './piano.js?v=4.9';
+import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=5.0';
+import { BEATS, beamGroups, signsFor } from './piano.js?v=5.0';
 
 const TOP = 34; // above the treble staff
 const BETWEEN = 62; // from the treble staff to the bass staff
@@ -40,7 +39,13 @@ export class GrandStaff {
     const bars = this.section.bars.map((bar, index) => {
       // One column for every moment either hand plays.
       const beats = [...new Set([...bar.right, ...bar.left].filter((e) => !e.barRest).map((e) => e.beat))].sort((a, b) => a - b);
-      const cols = beats.map((beat, i) => ({ beat, w: natural((beats[i + 1] ?? BEATS) - beat) }));
+      // Extra room before a note with a sharp, flat or natural beside it.
+      const marked = new Set();
+      for (const hand of [bar.right, bar.left]) {
+        const signs = signsFor(hand, this.section.keySig);
+        for (const e of hand) if (e.notes.some((n) => signs.has(n))) marked.add(e.beat);
+      }
+      const cols = beats.map((beat, i) => ({ beat, pad: marked.has(beat) ? 9 : 0, w: natural((beats[i + 1] ?? BEATS) - beat) + (marked.has(beat) ? 9 : 0) }));
       return { index, bar, cols, natural: cols.reduce((s, c) => s + c.w, 0) + BAR_PAD };
     });
     // Four, two or one bars to a line: the most that fits.
@@ -56,7 +61,7 @@ export class GrandStaff {
         x += BAR_PAD * scale;
         b.x = new Map();
         for (const c of b.cols) {
-          b.x.set(c.beat, x + 6);
+          b.x.set(c.beat, x + 6 + c.pad);
           x += c.w * scale;
         }
         b.endX = x;
@@ -101,6 +106,7 @@ export class GrandStaff {
     if (line.time) {
       for (const top of [t, b]) p.push(`<text class="timesig" x="${this.prefix + 8}" y="${top + GAP * 1.85}">4</text><text class="timesig" x="${this.prefix + 8}" y="${top + GAP * 3.85}">4</text>`);
     }
+    for (const bar of line.bars) if (bar.bar.symbol) p.push(`<text class="pn-chord" x="${bar.startX + 8}" y="${line.top + 11}">${bar.bar.symbol}</text>`);
     for (const bar of line.bars) p.push(`<line class="barline" x1="${bar.endX}" x2="${bar.endX}" y1="${t}" y2="${bottom}"/>`);
     for (const hand of ['right', 'left']) {
       p.push(`<g class="hand-${hand}">${line.bars.map((bar) => this.drawHand(bar, hand, hand === 'right' ? t : b)).join('')}</g>`);
@@ -112,7 +118,9 @@ export class GrandStaff {
     const events = bar.bar[hand];
     const base = hand === 'right' ? 30 : 18; // E4 or G2 on the bottom line
     const bottom = top + STAFF;
-    const step = (midi) => diatonicStep(midi) - base;
+    const step = (note) => note.step - base;
+    const signs = signsFor(events, this.section.keySig);
+    const sign = (note, x) => (signs.has(note) ? `<text class="accidental" x="${x - 14}" y="${y(step(note)) + 5}">${signs.get(note)}</text>` : '');
     const y = (s) => bottom - s * (GAP / 2);
     const p = [];
     const groups = beamGroups(events);
@@ -127,8 +135,9 @@ export class GrandStaff {
         p.push(`<g class="rest">${restGlyph(e.beats, x, top + 2 * GAP)}</g>`);
         return;
       }
-      const steps = e.midis.map(step);
-      if (this.options.names) p.push(`<text class="pn-name" x="${x}" y="${bottom + 28}">${e.midis.map((m) => noteInfo(m).name).join(' ')}</text>`);
+      const steps = e.notes.map(step);
+      p.push(e.notes.map((n) => sign(n, x)).join(''));
+      if (this.options.names) p.push(`<text class="pn-name" x="${x}" y="${bottom + 28}">${e.notes.map((n) => n.name).join(' ')}</text>`);
       if (beamed.has(i)) return;
       if (steps.length === 1) {
         p.push(`<g class="note">${noteGlyph(e, x, y(steps[0]), steps[0], bottom)}</g>`);
@@ -139,10 +148,13 @@ export class GrandStaff {
       const up = (lo + hi) / 2 < 4;
       const sx = up ? x + 5.6 : x - 5.6;
       const heads = steps.map((s) => head(x, y(s), e.beats <= 1) + ledgers(x, s, bottom)).join('');
-      const stem = e.beats < 4 ? `<line class="stem" x1="${sx}" x2="${sx}" y1="${up ? y(lo) : y(hi)}" y2="${up ? y(hi) - STEM : y(lo) + STEM}"/>` : '';
-      p.push(`<g class="note">${heads}${stem}</g>`);
+      const tip = up ? y(hi) - STEM : y(lo) + STEM;
+      const flag = e.beats <= 0.5 ? `<path class="flag" d="M${sx} ${tip} c1 ${up ? '6 8 9 7.5 17 c2.5 -7 -3 -11 -7.5 -12' : '-6 8 -9 7.5 -17 c2.5 7 -3 11 -7.5 12'} z"/>` : '';
+      const dots = e.dotted ? steps.map((s) => `<circle class="dot" cx="${x + 11}" cy="${y(s) - (s % 2 === 0 ? GAP / 2 : 0)}" r="1.9"/>`).join('') : '';
+      const stem = e.beats < 4 ? `<line class="stem" x1="${sx}" x2="${sx}" y1="${up ? y(lo) : y(hi)}" y2="${tip}"/>` : '';
+      p.push(`<g class="note">${heads}${stem}${flag}${dots}</g>`);
     });
-    for (const g of groups) p.push(this.drawBeam(g.map((i) => ({ e: events[i], x: bar.x.get(events[i].beat), s: step(events[i].midis[0]) })), y, bottom));
+    for (const g of groups) p.push(this.drawBeam(g.map((i) => ({ e: events[i], x: bar.x.get(events[i].beat), s: step(events[i].notes[0]) })), y, bottom));
     return p.join('');
   }
 
