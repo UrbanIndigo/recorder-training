@@ -78,7 +78,7 @@ test('every style and level: full bars, playable notes, spelled right', () => {
       assert.equal(bar[hand].reduce((a, e) => a + e.beats, 0), 4, `${style} ${r.id} ${l.id}`);
       for (const e of bar[hand]) {
         const up = e.midis.map((m) => m - home[hand]);
-        for (const u of up) assert.ok(u >= -4 && u <= (hand === 'right' ? 12 : 19), `${style} ${hand} ${l.id} ${u}`);
+        for (const u of up) assert.ok(u >= (hand === 'right' ? 0 : -14) && u <= (hand === 'right' ? 12 : 19), `${style} ${hand} ${l.id} ${u}`);
         if (up.length) assert.ok(Math.max(...up) - Math.min(...up) <= 12, 'one hand can reach it');
         for (const n of e.notes) {
           const shift = { '': 0, '♯': 1, '♭': -1 }[n.acc];
@@ -107,4 +107,12 @@ test('swing makes the first eighth long and leaves the beats alone', () => {
   assert.equal(swung(1.5, false), 1.5);
   assert.equal(leftLevel('jazz', 5).name, 'Walking bass');
   assert.equal(leftLevel('jazz', 2).name, 'One long note a bar');
+});
+
+test('the left hand never climbs into the right hand\'s notes', () => {
+  for (const style of Object.keys(STYLES)) for (const key of KEYS) for (const left of [2, 3, 4, 5, 6]) for (let index = 0; index < 12; index++) {
+    const s = pianoSection({ style, index, keyId: key.id, left, right: 3, random: seeded(index * 13 + left) });
+    const top = Math.max(...s.bars.flatMap((b) => b.left.flatMap((e) => e.midis)));
+    assert.ok(top < handPosition(key.id).right && top <= 60, `${style} ${key.id} ${left}: ${top}`);
+  }
 });

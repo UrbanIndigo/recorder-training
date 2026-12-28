@@ -3,8 +3,8 @@
 // something different, so its levels are ordered by how independent it
 // has to be. No DOM code, so it can be unit tested.
 
-import { KEYS } from './tune.js?v=5.0';
-import { diatonicStep } from './music.js?v=5.0';
+import { KEYS } from './tune.js?v=5.1';
+import { diatonicStep } from './music.js?v=5.1';
 
 export const SECTION_BARS = 4;
 export const BEATS = 4;
@@ -180,7 +180,7 @@ function melody(events, style, chord, home, top, walk, random) {
 }
 
 /** The left hand's bar. `next` is the chord after, for a bass line to walk to. */
-function leftBar(level, style, chord, next, home, walk, random) {
+function leftBar(level, style, chord, next, home, ceiling, walk, random) {
   const bar = (lengths, degs) => {
     let i = 0;
     return layOut(lengths).map((e) => (e.rest ? e : play(e, [].concat(degs[i++]).map((d) => noteAt(home, d, alteration(style, chord, d))))));
@@ -195,7 +195,17 @@ function leftBar(level, style, chord, next, home, walk, random) {
     if (level === 5) return bar([1, 1, 1, 1], tones.length === 3 ? [low, mid, high, mid] : [low, high, low, high]);
     return bar(Array(8).fill(0.5), tones.length === 3 ? [low, high, mid, high, low, high, mid, high] : [low, high, low, high, low, high, low, high]);
   }
-  const r = chord > 4 ? chord - 7 : chord; // the root, near the bottom
+  // How far the pattern climbs above its root. A chord that would climb into
+  // the right hand's notes is played an octave lower.
+  const climb = { 2: 0, 3: 4, 4: 6, 5: 4, 6: 6 }[level];
+  const reach = style === STYLES.pop ? { 4: 4, 6: 7 }[level] ?? climb
+    : style === STYLES.blues ? { 4: 5, 5: 5 }[level] ?? climb
+      : style === STYLES.bossa && level === 6 ? 4 : climb;
+  const rootOf = (c) => {
+    const low = c > 4 ? c - 7 : c;
+    return noteAt(home, low + reach, alteration(style, c, low + reach)).midi > ceiling ? low - 7 : low;
+  };
+  const r = rootOf(chord);
   if (level === 2) return bar([4], [r]);
   if (level === 3) return bar([2, 2], [r, r + 4]);
   if (style === STYLES.pop) {
@@ -215,7 +225,7 @@ function leftBar(level, style, chord, next, home, walk, random) {
   }
   if (level === 5) {
     // Walk up the chord, then step into the next root from the side we're on.
-    const to = next > 4 ? next - 7 : next;
+    const to = rootOf(next);
     return bar([1, 1, 1, 1], [r, r + 2, r + 4, to >= r + 3 ? to - 1 : to + 1]);
   }
   return bar([1.5, 0.5, -2], [[r + 2, r + 6], [r + 2, r + 6]]);
@@ -258,7 +268,7 @@ export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five',
       chord,
       symbol,
       right: melody(rhythm(), style, chord, rHome, top, rWalk, random),
-      left: left === 0 ? barRest() : leftBar(left, style, chord, chords[b + 1] ?? following, lHome, lWalk, random),
+      left: left === 0 ? barRest() : leftBar(left, style, chord, chords[b + 1] ?? following, lHome, Math.min(60, rHome - 1), lWalk, random),
     };
   });
   return { keyId: key.id, keySig: key.signs, right, left, style: styleId, swing: !!style.swing, bars };
