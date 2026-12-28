@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateExercise, LEVELS, OnsetTracker, scoreRhythm, calibrationExercise, calibrationOffset, soundingNotes } from '../js/rhythm.js';
+import { generateExercise, LEVELS, OnsetTracker, scoreRhythm, calibrationExercise, calibrationOffset, soundingNotes, tidyPlayed, playedBeats } from '../js/rhythm.js';
 
 function seeded(seed) {
   return () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -296,4 +296,60 @@ test('taps on the button become notes with exact starts and ends', () => {
     assert.ok(Math.abs(n.start - taps[i][0]) < 1e-6, `start ${n.start}`);
     assert.ok(Math.abs(n.end - taps[i][1]) < 1e-6, `end ${n.end}`);
   });
+});
+
+// Wobbles: a half note C, then quarters C and D, at 60 bpm (1 beat = 1 s), then a whole note.
+const wobbleEx = {
+  bars: 2, totalBeats: 8, beatsPerBar: 4, meter: '4/4',
+  events: [
+    { beat: 0, beats: 2, midi: 72, bar: 0 }, { beat: 2, beats: 1, midi: 72, bar: 0 }, { beat: 3, beats: 1, midi: 74, bar: 0 },
+    { beat: 4, beats: 4, midi: 76, bar: 1 },
+  ],
+};
+const n = (start, end, midi) => ({ start, end, midi });
+const tail = [n(3, 3.9, 74), n(4, 7.8, 76)];
+const mark = (played) => scoreRhythm(wobbleEx, played, 60, { checkPitch: true });
+
+test('a note that breaks for a moment is still one note', () => {
+  const r = mark([n(0, 0.7, 72), n(0.74, 1.9, 72.1), n(2, 2.9, 72), ...tail]);
+  assert.equal(r.extras.length, 0);
+  assert.equal(r.overall, 100);
+  assert.equal(r.heard.length, 4);
+  assert.equal(playedBeats(r, [], 1).length, 4);
+});
+
+test('a break just before a repeated note does not make it early', () => {
+  const r = mark([n(0, 1.8, 72), n(1.84, 1.97, 72), n(2, 2.9, 72), ...tail]);
+  assert.equal(r.extras.length, 0);
+  assert.equal(r.onTime, 4);
+});
+
+test('tiny accidental notes are ignored', () => {
+  // A false start, a slip between notes, and a stray chirp in the long note.
+  const r = mark([n(-0.09, -0.03, 79), n(0, 1.9, 72), n(2, 2.9, 72), n(2.92, 2.99, 73), n(3, 3.9, 74), n(4, 6, 76), n(6.01, 6.07, 88), n(6.08, 7.8, 76)]);
+  assert.equal(r.extras.length, 0);
+  assert.equal(r.wrongPitches, 0);
+  assert.equal(r.overall, 100);
+});
+
+test('real mistakes still count', () => {
+  // The half note played as two quarters, on the beat.
+  assert.equal(mark([n(0, 0.92, 72), n(1, 1.95, 72), n(2, 2.9, 72), ...tail]).extras.length, 1);
+  // A real extra note of another pitch.
+  assert.equal(mark([n(0, 0.95, 72), n(1.2, 1.7, 77), n(2, 2.9, 72), ...tail]).extras.length, 1);
+  // Written repeats played short are all kept.
+  assert.equal(mark([n(0, 1.9, 72), n(2, 2.08, 72), n(3, 3.08, 74), n(4, 7, 76)]).missed, 0);
+  // Taps have no pitch and are exact.
+  const taps = [n(0, 0.5, null), n(0.55, 0.6, null)];
+  assert.equal(tidyPlayed(wobbleEx, taps, 60), taps);
+});
+
+test('fast staccato sixteenths are not mistaken for blips', () => {
+  const events = Array.from({ length: 16 }, (_, i) => ({ beat: i / 4, beats: 0.25, midi: 72 + (i % 3), bar: 0 }));
+  const ex = { bars: 1, totalBeats: 4, beatsPerBar: 4, meter: '4/4', events };
+  const beat = 60 / 120;
+  const played = events.map((e) => n(e.beat * beat, e.beat * beat + 0.055, e.midi));
+  const r = scoreRhythm(ex, played, 120, { checkPitch: true });
+  assert.equal(r.missed, 0);
+  assert.equal(r.overall, 100);
 });

@@ -4,7 +4,7 @@
 // logic for "follow" mode, where the music waits for you to play each note.
 // No DOM code, so it can be unit tested.
 
-import { memoryExercise } from './memory.js?v=4.7';
+import { memoryExercise } from './memory.js?v=4.8';
 
 /** Keys to play in (sounding pitch class of the home note; sharps and flats fit the app's spelling). */
 export const KEYS = [
@@ -143,6 +143,8 @@ export function consistentOffset(notes) {
 }
 
 export const HOLD_SECONDS = 0.18; // a note held steadily this long counts
+const BREAK_SECONDS = 0.06; // silence shorter than this is a wobble, not tonguing
+const CHANGE_SECONDS = 0.05; // a new pitch must last this long to be a new note
 const TOLERANCE = 0.5; // semitones either side; recorders aren't always bang in tune
 
 /**
@@ -160,6 +162,8 @@ export class Follower {
     this.note = null; // the note being held
     this.used = false; // this held note has already counted
     this.wrongs = 0;
+    this.lastHeard = null; // time of the last reading with a pitch
+    this.change = null; // a different pitch that may be a new note
     this.samples = []; // pitch readings of the held note
     this.wrongsHere = 0; // wrong notes since the last right one
     this.misses = new Set(); // target positions you played wrong at least once
@@ -174,22 +178,25 @@ export class Follower {
   }
 
   push(t, midi) {
-    if (this.done) return null;
-    if (midi == null) {
-      this.since = null;
-      this.note = null;
-      this.used = false;
+    // Nothing heard: only a real break (see below) ends the note, so a
+    // moment's wobble doesn't count as a new one.
+    if (this.done || midi == null) return null;
+    const gap = this.lastHeard == null ? Infinity : t - this.lastHeard;
+    this.lastHeard = t;
+    if (this.note == null || gap > BREAK_SECONDS) {
+      this.begin(t, midi);
+      // The tail of the note just played, after a short break: not a wrong go at the next one.
+      const last = this.targets[this.pos - 1];
+      if (last && gap < 0.25 && Math.abs(midi - last.midi) < 0.7 && last.midi !== this.current.midi) this.used = true;
       return null;
     }
-    const near = Math.round(midi);
-    if (this.note == null || Math.abs(midi - this.note) > 0.7) {
-      // A new note (or the first): start timing it.
-      this.note = near;
-      this.since = t;
-      this.used = false;
-      this.samples = [midi];
+    if (Math.abs(midi - this.note) > 0.7) {
+      // A different note, once it's lasted long enough not to be a blip.
+      if (!this.change || Math.abs(midi - this.change.midi) > 0.7) this.change = { t, midi };
+      else if (t - this.change.t >= CHANGE_SECONDS) this.begin(this.change.t, midi);
       return null;
     }
+    this.change = null;
     this.samples.push(midi);
     if (this.used || t - this.since < HOLD_SECONDS) return null;
     this.used = true;
@@ -204,7 +211,16 @@ export class Follower {
     this.wrongsHere++;
     this.misses.add(this.pos);
     const sorted = [...this.samples].sort((a, b) => a - b);
-    return { kind: 'wrong', target: this.current, pos: this.pos, played: near, midi: sorted[sorted.length >> 1] };
+    return { kind: 'wrong', target: this.current, pos: this.pos, played: Math.round(midi), midi: sorted[sorted.length >> 1] };
+  }
+
+  /** Start timing a new note. */
+  begin(t, midi) {
+    this.note = Math.round(midi);
+    this.since = t;
+    this.used = false;
+    this.change = null;
+    this.samples = [midi];
   }
 
   /** The tuning was wrong, not the player: forget the wrong tries at this note and listen afresh. */

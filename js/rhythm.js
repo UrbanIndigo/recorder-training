@@ -1,7 +1,7 @@
 // Rhythm reading: exercise generation, note-onset tracking from the mic,
 // and scoring of a performance against the written rhythm. No DOM code.
 
-import { gradeFor } from './longtone.js?v=4.7';
+import { gradeFor } from './longtone.js?v=4.8';
 
 // ------------------------------------------------------------------ levels
 
@@ -531,15 +531,88 @@ function lengthNeeded(beats) {
 }
 export const CLOSE_MS = 120;
 
+const BLIP_SECONDS = 0.1; // shorter than this may be an accident (less when the music has very short notes)
+const TONGUE_GAP_SECONDS = 0.06; // a deliberate repeat leaves at least this much of a gap
+const JOIN_GAP_SECONDS = 0.15; // a break shorter than this may be a wobble in one note
+
 /**
- * Compare played notes with the written rhythm.
+ * Forgive the wobbles of real playing before marking it: a held note that
+ * breaks for a moment is one note, and a tiny blip next to a real note
+ * wasn't meant. The sound alone can't tell a wobble from tonguing again,
+ * but the music can: a piece that lands on a written note of its own is
+ * always kept, and so is a full-length repeat on the beat that isn't
+ * written, which is a real mistake.
+ * Only for the mic (notes with a pitch); taps are exact.
+ * @returns {{start: number, end: number, midi: number|null}[]} new list
+ */
+export function tidyPlayed(exercise, played, bpm) {
+  if (!played.some((p) => p.midi != null)) return played;
+  const beatSec = 60 / bpm;
+  const expected = soundingNotes(exercise);
+  if (!expected.length) return played;
+  const onsets = expected.map((x) => x.beat * beatSec);
+  const blip = Math.min(BLIP_SECONDS, 0.45 * Math.min(...expected.map((x) => x.beats)) * beatSec);
+  const nearest = (t) => onsets.reduce((a, o, i) => (Math.abs(o - t) < Math.abs(onsets[a] - t) ? i : a), 0);
+  const miss = (t) => Math.abs(onsets[nearest(t)] - t);
+  const len = (p) => p.end - p.start;
+  const samePitch = (a, b) => a.midi == null || b.midi == null || Math.abs(a.midi - b.midi) < 0.75;
+
+  const out = [];
+  for (const p of [...played].sort((a, b) => a.start - b.start)) {
+    const cur = { ...p };
+    const prev = out.at(-1);
+    if (!prev || cur.start - prev.end > JOIN_GAP_SECONDS) {
+      out.push(cur);
+      continue;
+    }
+    // Two written notes, one each: both meant.
+    const ownNote = nearest(cur.start) !== nearest(prev.start) && miss(cur.start) <= Math.max(CLOSE_MS / 1000, 0.25 * beatSec);
+    if (ownNote && miss(prev.start) <= CLOSE_MS / 1000) {
+      out.push(cur);
+      continue;
+    }
+    if (len(prev) < blip && len(cur) >= len(prev)) {
+      // A false start, or a slip between two notes: keep the real note,
+      // from whichever start fits the music.
+      if (miss(prev.start) < miss(cur.start)) cur.start = prev.start;
+      out[out.length - 1] = cur;
+      continue;
+    }
+    if (ownNote) {
+      out.push(cur);
+      continue;
+    }
+    if (samePitch(prev, cur)) {
+      const beats = cur.start / beatSec;
+      const onBeat = Math.abs(beats - Math.round(beats)) * beatSec <= 0.06;
+      const deliberate = onBeat && cur.start - prev.end >= TONGUE_GAP_SECONDS && Math.min(len(prev), len(cur)) >= 0.4 * beatSec;
+      if (!deliberate) {
+        // The end of the note before, then this one on time: this start.
+        if (nearest(cur.start) === nearest(prev.start) && miss(cur.start) < miss(prev.start)) prev.start = cur.start;
+        if (len(cur) > len(prev)) prev.midi = cur.midi ?? prev.midi;
+        prev.end = Math.max(prev.end, cur.end);
+        continue;
+      }
+    } else if (len(cur) < blip) {
+      continue; // a slip of the fingers
+    }
+    out.push(cur);
+  }
+  // Tiny sounds on their own, nowhere near a written note.
+  return out.filter((p) => len(p) >= blip || miss(p.start) <= 0.2);
+}
+
+/**
+ * Compare played notes with the written rhythm. The result's `heard` is
+ * what was marked: the played notes with accidental blips tidied away.
  * @param {object} exercise from generateExercise
  * @param {{start: number, end: number, midi: number|null}[]} played times in
  *   seconds relative to the first beat of the exercise (latency already removed)
  * @param {number} bpm
  * @param {{checkPitch?: boolean}} [opts]
  */
-export function scoreRhythm(exercise, played, bpm, { checkPitch = false } = {}) {
+export function scoreRhythm(exercise, rawPlayed, bpm, { checkPitch = false } = {}) {
+  const played = tidyPlayed(exercise, rawPlayed, bpm);
   const beatSec = 60 / bpm;
   const expected = soundingNotes(exercise);
   const onsets = expected.map((x) => x.beat * beatSec);
@@ -612,6 +685,7 @@ export function scoreRhythm(exercise, played, bpm, { checkPitch = false } = {}) 
 
   const result = {
     bpm,
+    heard: played,
     notes,
     extras,
     restHits,
@@ -684,14 +758,15 @@ export function resultMarks(exercise, result) {
 
 /**
  * What was played, in beats, each with the status of the written note it
- * matched ('off' for extra notes). For the strip under each bar.
+ * matched ('off' for extra notes), without accidental blips. For the
+ * strip under each bar.
  */
 export function playedBeats(result, played, beatSec) {
   const status = new Map();
   for (const n of result.notes) {
     if (n.played) status.set(n.played, n.wrongPitch ? 'wrong' : n.status);
   }
-  return played.map((p) => ({ start: p.start / beatSec, end: p.end / beatSec, status: status.get(p) || 'off' }));
+  return (result.heard || played).map((p) => ({ start: p.start / beatSec, end: p.end / beatSec, status: status.get(p) || 'off' }));
 }
 
 /**

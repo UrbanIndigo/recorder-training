@@ -149,3 +149,19 @@ test('the key signature replaces the signs beside the notes', async () => {
   const ex = { keySig: ['F♯'], events: [66, 65, 66].map((midi) => ({ midi, bar: 0 })) };
   assert.deepEqual([...accidentalsFor(ex, (m) => m)], [[1, '♮'], [2, '♯']]);
 });
+
+test('follower: a wobble in a note is not a second note', () => {
+  const f = new Follower([{ midi: 72 }, { midi: 72 }, { midi: 74 }]);
+  assert.equal(hold(f, 0, 72)[0].kind, 'hit');
+  f.push(0.31, null); // a moment's dropout
+  assert.deepEqual(hold(f, 0.33, 72), []);
+  for (const t of [0.64, 0.66]) f.push(t, 77); // a blip to another pitch
+  assert.deepEqual(hold(f, 0.68, 72), []);
+  assert.equal(f.pos, 1);
+  f.push(1.0, null); // a real break
+  assert.equal(hold(f, 1.08, 72)[0].kind, 'hit');
+  // The tail of that note after a short break isn't a wrong go at the next.
+  assert.deepEqual(hold(f, 1.48, 72), []);
+  assert.equal(f.wrongs, 0);
+  assert.equal(hold(f, 1.78, 74)[0].clean, true);
+});

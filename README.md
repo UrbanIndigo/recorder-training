@@ -80,6 +80,8 @@ With more than one note, wrong pitches are marked too. The music uses ledger lin
 
 **Play with the microphone or a tap button:** in Endless options, or next to the level in Practice, choose **Tap button** to hold a big pad (or the Space bar on a computer) for each note instead of playing into the mic. Press when a note starts and let go when it ends, so it judges both timing and note length. It uses each touch's exact time and allows for the speaker's delay. Pitch isn't checked in this mode.
 
+**Wobbles are forgiven:** with the mic, a held note that breaks for a moment counts as one note, and tiny accidental notes (under about a tenth of a second) are ignored. Repeats that are written, or played full length on the beat, still count.
+
 **Timing calibration:** phones and Bluetooth headphones add a delay between the click and the mic. If you keep being told you're late, open *Timing calibration* and play 8 short notes on the clicks. The app measures the delay and allows for it.
 
 ### Rhythm Reading — Memory
