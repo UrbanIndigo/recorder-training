@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1f6f5c">
   <title>Recorder Trainer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=4.4">
+  <link rel="stylesheet" href="css/styles.css?v=4.5">
 </head>
 <body>
   <header class="topbar">
@@ -32,6 +32,11 @@
           <span class="mode-icon" aria-hidden="true">🥁</span>
           <span class="mode-title">Rhythm Reading</span>
           <span class="mode-desc">Read a rhythm from sheet music and play it with a count-in. See which notes were early, late or on time, and whether you rush or drag.</span>
+        </button>
+        <button class="mode-card" data-goto="tunes">
+          <span class="mode-icon" aria-hidden="true">🎶</span>
+          <span class="mode-title">Play a Tune</span>
+          <span class="mode-desc">A new random tune every time, written out for your recorder. Play it and the mic checks every note: note by note at your own pace, or in time with a count-in.</span>
         </button>
         <button class="mode-card" data-goto="chords">
           <span class="mode-icon" aria-hidden="true">🎹</span>
@@ -81,7 +86,7 @@
           <small>Turn it up if your playing isn't picked up, down if background noise is. The Mic bar shows the level: it turns green when it hears you, and the line marks the cut-off.</small>
         </div>
       </details>
-      <p class="hint version">Version 4.4</p>
+      <p class="hint version">Version 4.5</p>
     </section>
 
     <!-- Long tone: choose note -->
@@ -855,6 +860,77 @@
       </div>
     </section>
 
+    <!-- Play a tune -->
+    <section class="view" id="view-tunes" hidden>
+      <h2>Play a Tune</h2>
+      <p class="mm-intro">A new tune each time, written for the recorder chosen in the top corner (soprano, treble…). Play it and the mic listens for every note.</p>
+      <div class="rh-controls">
+        <label class="rh-field">Key
+          <select id="tn-key"></select>
+        </label>
+        <label class="rh-field">Notes
+          <select id="tn-range"></select>
+        </label>
+        <label class="rh-field">Rhythms
+          <select id="tn-level"></select>
+        </label>
+        <label class="rh-field">Length
+          <select id="tn-bars"></select>
+        </label>
+        <label class="rh-field">How
+          <select id="tn-mode">
+            <option value="follow">Note by note (waits for you)</option>
+            <option value="time">In time (count-in)</option>
+          </select>
+        </label>
+        <div class="rh-field tn-time-only">Tempo
+          <div class="stepper">
+            <button class="icon-btn" id="tn-slower" aria-label="Slower">−</button>
+            <span><span id="tn-bpm">70</span> bpm</span>
+            <button class="icon-btn" id="tn-faster" aria-label="Faster">+</button>
+          </div>
+        </div>
+        <label class="toggle tn-follow-only"><input type="checkbox" id="tn-fingering"> Show fingerings</label>
+      </div>
+      <p class="tn-info" id="tn-info"></p>
+      <div class="sheet-card">
+        <div id="tn-sheet"></div>
+      </div>
+      <div class="beat-row" id="tn-beats" aria-hidden="true"></div>
+      <div class="tn-now" id="tn-now" hidden>
+        <div class="tn-now-text">
+          <div class="tn-now-label">Play <span id="tn-count"></span></div>
+          <div class="tn-want" id="tn-want"></div>
+          <div class="tn-said" id="tn-said" aria-live="polite"></div>
+          <div class="tn-heard" id="tn-heard"></div>
+        </div>
+        <div class="tn-fing" id="tn-fing"></div>
+      </div>
+      <p class="rh-status" id="tn-status" aria-live="polite"></p>
+      <div class="level-row"><span>Mic</span><div class="level" id="tn-mic" title="Microphone level"><div class="level-fill"></div><div class="level-gate"></div></div></div>
+      <div class="actions">
+        <button class="btn primary" id="tn-start">▶ Start</button>
+        <button class="btn secondary" id="tn-stop" hidden>■ Stop</button>
+        <button class="btn secondary" id="tn-hear">🔊 Hear it</button>
+        <button class="btn secondary" id="tn-new">↻ New tune</button>
+      </div>
+      <p class="error" id="tn-error" hidden></p>
+      <div id="tn-results" hidden>
+        <div class="score-hero">
+          <div class="score-ring" id="tn-score-ring"><span id="tn-score-value">0</span></div>
+          <div>
+            <div class="score-grade" id="tn-verdict"></div>
+            <div class="score-note" id="tn-detail"></div>
+          </div>
+        </div>
+        <ul class="tips" id="tn-tips"></ul>
+        <div class="actions">
+          <button class="btn primary" id="tn-next">New tune ▸</button>
+          <button class="btn secondary" id="tn-again">Play this one again</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Piano chords -->
     <section class="view" id="view-chords" hidden>
       <h2>Piano Chords</h2>
@@ -943,7 +1019,7 @@
     <button class="btn primary small" id="load-error-reload">Reload</button>
   </p>
   <script>
-    window.APP_VERSION = '4.4';
+    window.APP_VERSION = '4.5';
     // If the app hasn't started after a few seconds, offer a fresh reload.
     setTimeout(function () {
       if (window.appReady) return;
@@ -954,6 +1030,6 @@
       };
     }, 4000);
   </script>
-  <script type="module" src="js/app.js?v=4.4"></script>
+  <script type="module" src="js/app.js?v=4.5"></script>
 </body>
 </html>

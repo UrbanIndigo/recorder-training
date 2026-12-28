@@ -765,3 +765,14 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 .mm-hidden span.done.good { border-color: var(--good); color: var(--good); }
 .mm-hidden span.done.close { border-color: var(--warn, #c88a12); color: var(--warn, #c88a12); }
 .mm-hidden span.done.far { border-color: var(--bad); color: var(--bad); }
+
+/* Play a Tune */
+.sheet .s-now { color: var(--accent); }
+.tn-info { font-size: 0.85rem; color: var(--text-muted); margin: 4px 0 8px; }
+.tn-now { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 10px 0; padding: 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border, color-mix(in srgb, var(--text) 12%, transparent)); }
+.tn-now-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.tn-want { font-size: 2.4rem; font-weight: 800; line-height: 1.1; color: var(--accent); }
+.tn-said { min-height: 1.3em; font-weight: 600; }
+.tn-said.wrong { color: var(--bad); }
+.tn-heard { font-size: 0.82rem; color: var(--text-muted); }
+.tn-fing svg { width: 54px; height: auto; display: block; }

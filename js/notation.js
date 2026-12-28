@@ -2,8 +2,8 @@
 // printed music (short notes closer together, long notes with more room),
 // so the layout doesn't give the timing away.
 
-import { diatonicStep, noteInfo } from './music.js?v=4.4';
-import { meterOf, soundingNotes } from './rhythm.js?v=4.4';
+import { diatonicStep, noteInfo } from './music.js?v=4.5';
+import { meterOf, soundingNotes } from './rhythm.js?v=4.5';
 
 const GAP = 10; // staff line spacing
 const STAFF_TOP = 34; // within each line block (room above for bar badges); more for high notes
@@ -435,7 +435,7 @@ export class RhythmSheet {
     for (const el of this.svg.querySelectorAll('[data-idx]')) {
       const idx = Number(el.dataset.idx);
       const s = el.classList.contains('tie') ? all.get(`tie${idx}`) : all.get(idx);
-      el.classList.remove('s-good', 's-close', 's-off', 's-missed', 's-wrong', 's-hit');
+      el.classList.remove('s-good', 's-close', 's-off', 's-missed', 's-wrong', 's-hit', 's-now');
       if (s) el.classList.add(`s-${s}`);
     }
     // ◂ early / ▸ late, only for notes that were noticeably off.
@@ -458,7 +458,7 @@ export class RhythmSheet {
     this.offsets = null;
     this.barLabels = null;
     for (const el of this.svg.querySelectorAll('[data-idx]')) {
-      el.classList.remove('s-good', 's-close', 's-off', 's-missed', 's-wrong', 's-hit');
+      el.classList.remove('s-good', 's-close', 's-off', 's-missed', 's-wrong', 's-hit', 's-now');
     }
     this.markerLayer.innerHTML = '';
     this.labelLayer.innerHTML = '';

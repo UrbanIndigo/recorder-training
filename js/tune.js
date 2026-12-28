@@ -1,0 +1,176 @@
+// Tunes: a random melody to sight-read and play on your recorder. Real
+// rhythms from the rhythm levels, notes from a major key that fits the
+// recorder, moving mostly by step, and ending on the home note. Plus the
+// logic for "follow" mode, where the music waits for you to play each note.
+// No DOM code, so it can be unit tested.
+
+import { memoryExercise } from './memory.js?v=4.5';
+
+/** Keys to play in (sounding pitch class of the home note; sharps and flats fit the app's spelling). */
+export const KEYS = [
+  { id: 'C', name: 'C major', pc: 0, sig: 'no sharps or flats' },
+  { id: 'G', name: 'G major', pc: 7, sig: 'F♯' },
+  { id: 'F', name: 'F major', pc: 5, sig: 'B♭' },
+  { id: 'D', name: 'D major', pc: 2, sig: 'F♯ and C♯' },
+  { id: 'Bb', name: 'B♭ major', pc: 10, sig: 'B♭ and E♭' },
+];
+
+/** How many notes the tune can use. */
+export const RANGES = [
+  ['3', 'First 3 notes (1 2 3)'],
+  ['5', 'First 5 notes (1 to 5)'],
+  ['octave', 'One octave'],
+  ['wide', 'Bigger range (up to a 10th)'],
+];
+
+const MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const mod12 = (n) => ((n % 12) + 12) % 12;
+
+/**
+ * The notes (sounding MIDI, low to high) a tune can use: the major scale
+ * of `keyId` around the lowest home note the recorder has, kept within
+ * the easy part of the recorder (up to an octave and a sixth above its
+ * lowest note, where the fingering chart ends). If there isn't room above
+ * the home note, the scale carries on below it.
+ */
+export function tuneScale(recorder, keyId, range) {
+  const key = KEYS.find((k) => k.id === keyId) || KEYS[0];
+  const top = recorder.lowest + 21;
+  const tonic = recorder.lowest + mod12(key.pc - recorder.lowest);
+  const want = { 3: 3, 5: 5, octave: 8, wide: 10 }[range] ?? 5;
+  const inKey = (m) => MAJOR.includes(mod12(m - tonic));
+  const out = [];
+  // The small ranges start on the home note (1 2 3, 1 to 5). Bigger ones
+  // start from the lowest note in the key, so the tune sits in the
+  // recorder's comfortable low register around the home note.
+  const from = want >= 8 ? recorder.lowest : tonic;
+  for (let m = from; m <= top && out.length < want; m++) if (inKey(m)) out.push(m);
+  // Not enough room above the home note: carry on below it.
+  for (let m = tonic - 1; m >= recorder.lowest && out.length < want; m--) if (inKey(m)) out.unshift(m);
+  return { tonic, notes: out };
+}
+
+/**
+ * Give a rhythm notes: a walk over the scale that's mostly steps, some
+ * small leaps and the odd repeat, starting on 1, 3 or 5 and ending on the
+ * home note. Tied notes keep their note.
+ */
+export function melodise(exercise, scale, tonic, random = Math.random) {
+  const tonicIdx = scale.flatMap((m, i) => (mod12(m - tonic) === 0 ? [i] : []));
+  const starts = scale.flatMap((m, i) => ([0, 4, 7].includes(mod12(m - tonic)) && m >= tonic - 5 && m <= tonic + 7 ? [i] : []));
+  let idx = starts.length ? starts[Math.floor(random() * starts.length)] : 0;
+  const attacks = exercise.events.filter((e) => !e.rest && !e.tied);
+  const last = attacks.at(-1);
+  let prev = null;
+  for (const e of exercise.events) {
+    if (e.rest) continue;
+    if (e.tied) {
+      e.midi = prev;
+      continue;
+    }
+    if (prev != null) {
+      if (e === last) {
+        // Home: the nearest home note.
+        idx = tonicIdx.reduce((a, b) => (Math.abs(b - idx) < Math.abs(a - idx) ? b : a), tonicIdx[0] ?? 0);
+      } else {
+        const r = random();
+        let step = r < 0.12 ? 0 : r < 0.72 ? 1 : r < 0.92 ? 2 : 3 + Math.floor(random() * 2);
+        if (scale.length <= 3) step = Math.min(step, 1);
+        const dir = random() < 0.5 ? -1 : 1;
+        let next = idx + dir * step;
+        if (next < 0 || next >= scale.length) next = idx - dir * step; // turn round at the ends
+        idx = Math.max(0, Math.min(scale.length - 1, next));
+      }
+    }
+    e.midi = scale[idx];
+    prev = e.midi;
+  }
+  return exercise;
+}
+
+/** A random tune: a rhythm level's rhythms, in a key, for a recorder. */
+export function generateTune({ recorder, keyId = 'C', range = '5', level = 1, meter = '4/4', bars = 4, random = Math.random }) {
+  const { tonic, notes } = tuneScale(recorder, keyId, range);
+  const ex = memoryExercise({ level, meter, pitches: [tonic], bars, random });
+  melodise(ex, notes, tonic, random);
+  return { ...ex, keyId, tonic, scale: notes };
+}
+
+// ------------------------------------------------------------ follow mode
+
+/** The notes you play in turn: each attacked note (ties are part of the note before). */
+export function followTargets(exercise) {
+  const out = [];
+  exercise.events.forEach((e, i) => {
+    if (e.rest) return;
+    if (e.tied && out.length) out.at(-1).also.push(i);
+    else out.push({ idx: i, midi: e.midi, beat: e.beat, also: [] });
+  });
+  return out;
+}
+
+export const HOLD_SECONDS = 0.18; // a note held steadily this long counts
+const TOLERANCE = 0.5; // semitones either side; recorders aren't always bang in tune
+
+/**
+ * Follow mode, one pitch reading at a time. Feed it {t, midi} (midi null
+ * when nothing's heard). It says when you've played the note it's waiting
+ * for ('hit'), or held a different one ('wrong', with what you played),
+ * and wants a fresh attack (or a change of note) before counting the same
+ * note twice, so repeated notes need tonguing again.
+ */
+export class Follower {
+  constructor(targets) {
+    this.targets = targets;
+    this.pos = 0;
+    this.since = null; // when the current steady note began
+    this.note = null; // the note being held
+    this.used = false; // this held note has already counted
+    this.wrongs = 0;
+    this.misses = new Set(); // target positions you played wrong at least once
+  }
+
+  get done() {
+    return this.pos >= this.targets.length;
+  }
+
+  get current() {
+    return this.targets[this.pos] || null;
+  }
+
+  push(t, midi) {
+    if (this.done) return null;
+    if (midi == null) {
+      this.since = null;
+      this.note = null;
+      this.used = false;
+      return null;
+    }
+    const near = Math.round(midi);
+    if (this.note == null || Math.abs(midi - this.note) > 0.7) {
+      // A new note (or the first): start timing it.
+      this.note = near;
+      this.since = t;
+      this.used = false;
+      return null;
+    }
+    if (this.used || t - this.since < HOLD_SECONDS) return null;
+    this.used = true;
+    const want = this.current.midi;
+    if (Math.abs(midi - want) <= TOLERANCE) {
+      const hit = { kind: 'hit', target: this.current, pos: this.pos, clean: !this.misses.has(this.pos) };
+      this.pos++;
+      return hit;
+    }
+    this.wrongs++;
+    this.misses.add(this.pos);
+    return { kind: 'wrong', target: this.current, pos: this.pos, played: near };
+  }
+
+  /** How it went: notes right first time out of all of them. */
+  summary() {
+    const total = this.targets.length;
+    const clean = total - this.misses.size;
+    return { total, clean, wrongs: this.wrongs, score: total ? Math.round((clean / total) * 100) : 0 };
+  }
+}

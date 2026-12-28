@@ -93,6 +93,16 @@ Read it, then play it from memory, on the recorder or by tapping. The music then
 - **Getting harder:** two passes in a row (80% or more) move up a rhythm level (the same 13 levels as Practice); two misses in a row (under 60%) move down one.
 - **Options:** rhythm only, or with a few notes too. Tempo is shared with Practice.
 
+### Play a Tune
+
+A new random tune every time, written out for the recorder chosen in the top corner (sopranino, soprano, treble/alto, tenor or bass: the right clef and octave). You play it, and the microphone checks every note.
+
+- **The tunes:** a major key (C, G, F, D or B♭) that fits your recorder, moving mostly by step with the odd leap, and always ending on the home note. Rhythms come from the rhythm levels (whole notes up to dotted rhythms, syncopation and so on).
+- **Notes:** the first 3 notes of the scale, the first 5, one octave, or up to a tenth. The bigger ranges sit in the recorder's comfortable low register.
+- **Note by note (waits for you):** the note to play lights up, shown big with its name and (optionally) its fingering. It turns green when the mic hears it held steadily, and the next one lights up. A wrong note is named ("That's G♯. This one is E.") and that note turns amber once you get it. The score is notes right first time. Tongue repeated notes so they count separately.
+- **In time:** a one-bar count-in, then play at the tempo. It's marked like Rhythm Reading, for timing and pitch, with a verdict on each bar and a list of the wrong notes (what you played and what it should be).
+- **🔊 Hear it** plays the tune with a moving playhead.
+
 ### Piano Chords
 
 Asks for a chord, like **G major, 1st inversion (G/B)**. You play it on the piano, tap **Show answer** to compare (keyboard picture with the bass note marked, note names, and **Hear it** to listen), then mark yourself honestly: **I got it** or **I didn't**. Then straight on to the next chord.
@@ -224,6 +234,7 @@ Code layout (`js/`):
 - `anatomy.js`, `decks.js`: the body diagrams (muscles, skeleton) with what each part does, and the ready-made decks
 - `learn-view.js`: the Learn screen
 - `memory.js`, `memory-view.js`: Rhythm Memory: moving up and down, and the screen
+- `tune.js`, `tune-view.js`: Play a Tune: melodies in a key for each recorder, the note-by-note follower, and the screen
 - `dance.js`: dance improv: starter moves, cues, speed and variety scoring, forgiving move-name matching (no DOM code, unit tested)
 - `dance-audio.js`, `dance-view.js`: the forró and salsa grooves, and the Dance Improv screen
 - `ear.js`: ear training: degrees, levels, keys, question choice, progress, melodies, songs, fingerings (no DOM code, unit tested)

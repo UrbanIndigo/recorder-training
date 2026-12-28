@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { tuneScale, generateTune, followTargets, Follower, KEYS, HOLD_SECONDS } from '../js/tune.js';
+import { RECORDERS } from '../js/recorders.js';
+
+function seeded(seed) {
+  let s = seed;
+  return () => ((s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296);
+}
+
+test('scales fit the recorder and are in the key', () => {
+  for (const rec of Object.values(RECORDERS)) {
+    for (const key of KEYS) {
+      for (const range of ['3', '5', 'octave', 'wide']) {
+        const { tonic, notes } = tuneScale(rec, key.id, range);
+        assert.equal(((tonic - key.pc) % 12 + 12) % 12, 0);
+        assert.equal(notes.length, { 3: 3, 5: 5, octave: 8, wide: 10 }[range], `${rec.id} ${key.id} ${range}`);
+        for (const m of notes) {
+          assert.ok(m >= rec.lowest && m <= rec.lowest + 21, `${m} on ${rec.id}`);
+          assert.ok([0, 2, 4, 5, 7, 9, 11].includes((((m - tonic) % 12) + 12) % 12));
+        }
+      }
+    }
+  }
+});
+
+test('soprano C major starts on the bottom C', () => {
+  const { tonic, notes } = tuneScale(RECORDERS.soprano, 'C', '5');
+  assert.equal(tonic, 72);
+  assert.deepEqual(notes, [72, 74, 76, 77, 79]);
+  // Treble (alto) in F: bottom F.
+  assert.deepEqual(tuneScale(RECORDERS.alto, 'F', '3').notes, [65, 67, 69]);
+});
+
+test('bigger ranges stay low: D major on the treble runs F♯ to F♯ around the home D', () => {
+  const { tonic, notes } = tuneScale(RECORDERS.alto, 'D', 'octave');
+  assert.equal(tonic, 74);
+  assert.deepEqual(notes, [66, 67, 69, 71, 73, 74, 76, 78]);
+});
+
+test('tunes use only scale notes, end on the home note and keep ties', () => {
+  for (let seed = 1; seed < 60; seed++) {
+    const t = generateTune({ recorder: RECORDERS.alto, keyId: 'G', range: 'octave', level: 1 + (seed % 9), bars: 4, random: seeded(seed) });
+    const sounding = t.events.filter((e) => !e.rest);
+    for (const e of sounding) assert.ok(t.scale.includes(e.midi), `seed ${seed}: ${e.midi}`);
+    const last = sounding.filter((e) => !e.tied).at(-1);
+    assert.equal(((last.midi - t.tonic) % 12 + 12) % 12, 0, `seed ${seed} ends at home`);
+    t.events.forEach((e, i) => {
+      if (e.tied) assert.equal(e.midi, t.events[i - 1].midi);
+    });
+  }
+});
+
+test('tunes move mostly by step', () => {
+  let steps = 0;
+  let total = 0;
+  for (let seed = 1; seed < 40; seed++) {
+    const t = generateTune({ recorder: RECORDERS.soprano, keyId: 'C', range: 'wide', level: 3, bars: 4, random: seeded(seed) });
+    const notes = followTargets(t).map((n) => t.scale.indexOf(n.midi));
+    for (let i = 1; i < notes.length; i++) {
+      total++;
+      if (Math.abs(notes[i] - notes[i - 1]) <= 1) steps++;
+    }
+  }
+  assert.ok(steps / total > 0.55, `${steps}/${total}`);
+});
+
+test('follow targets merge tied notes', () => {
+  const ex = { events: [{ midi: 72, beat: 0 }, { midi: 72, beat: 1, tied: true }, { rest: true, beat: 2 }, { midi: 74, beat: 3 }] };
+  assert.deepEqual(followTargets(ex), [
+    { idx: 0, midi: 72, beat: 0, also: [1] },
+    { idx: 3, midi: 74, beat: 3, also: [] },
+  ]);
+});
+
+function hold(f, t0, midi, secs = 0.3) {
+  const out = [];
+  for (let t = t0; t < t0 + secs; t += 0.02) {
+    const r = f.push(t, midi);
+    if (r) out.push(r);
+  }
+  return out;
+}
+
+test('follower: hits, wrong notes, and repeated notes need a new attack', () => {
+  const f = new Follower([{ midi: 72 }, { midi: 72 }, { midi: 74 }]);
+  assert.deepEqual(hold(f, 0, 72.2).map((r) => r.kind), ['hit']);
+  // Still holding the same note: doesn't count for the repeat.
+  assert.deepEqual(hold(f, 0.3, 72.1), []);
+  f.push(0.7, null); // tongue
+  assert.deepEqual(hold(f, 0.72, 72).map((r) => r.kind), ['hit']);
+  const wrong = hold(f, 1.1, 76);
+  assert.equal(wrong.length, 1);
+  assert.equal(wrong[0].kind, 'wrong');
+  assert.equal(wrong[0].played, 76);
+  // Slur to the right note: counts.
+  const right = hold(f, 1.4, 74);
+  assert.equal(right[0].kind, 'hit');
+  assert.equal(right[0].clean, false);
+  assert.ok(f.done);
+  assert.deepEqual(f.summary(), { total: 3, clean: 2, wrongs: 1, score: 67 });
+});
+
+test('follower ignores blips shorter than the hold time', () => {
+  const f = new Follower([{ midi: 72 }]);
+  assert.deepEqual(hold(f, 0, 79, HOLD_SECONDS * 0.6), []);
+  assert.equal(f.wrongs, 0);
+});

@@ -1,0 +1,368 @@
+// Play a Tune: a random melody on the staff for your recorder. "Note by
+// note" waits for you to play each note before moving on (with the
+// fingering if you want it); "In time" gives a count-in and marks both
+// the rhythm and the notes.
+
+import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, resultMarks, playedBeats } from './rhythm.js?v=4.5';
+import { RhythmSheet } from './notation.js?v=4.5';
+import { scheduleBarClicks, clicksPerBar, clickIndex, playDemo } from './rhythm-play.js?v=4.5';
+import { writtenMidi } from './recorders.js?v=4.5';
+import { noteInfo } from './music.js?v=4.5';
+import { fingeringFor } from './ear.js?v=4.5';
+import { fingeringSvg } from './ear-view.js?v=4.5';
+import { KEYS, RANGES, generateTune, followTargets, Follower } from './tune.js?v=4.5';
+
+const BAR_CHOICES = [2, 4, 8];
+
+export function initTuneView(d) {
+  const { $, state } = d;
+  state.tune ||= {};
+  const T = () => state.tune;
+  T().key ||= 'C';
+  T().range ||= '5';
+  T().level ||= 1;
+  T().bars ||= 4;
+  T().mode ||= 'follow'; // 'follow' (waits for you) or 'time' (count-in)
+  if (T().fingering == null) T().fingering = true;
+
+  let tune = null;
+  let sheet = null;
+  let active = null; // a follow run, an in-time run, or a demo
+
+  // ----------------------------------------------------------- controls
+
+  for (const k of KEYS) $('tn-key').add(new Option(k.name, k.id));
+  for (const [v, label] of RANGES) $('tn-range').add(new Option(label, v));
+  for (const lvl of LEVELS.filter((l) => l.timeSigs.includes('4/4'))) $('tn-level').add(new Option(`${lvl.id}. ${lvl.name}`, String(lvl.id)));
+  for (const b of BAR_CHOICES) $('tn-bars').add(new Option(`${b} bars`, String(b)));
+  const onChange = (id, key, parse = (v) => v) => {
+    $(id).addEventListener('change', (e) => {
+      T()[key] = parse(e.target.value);
+      d.save();
+      newTune();
+    });
+  };
+  onChange('tn-key', 'key');
+  onChange('tn-range', 'range');
+  onChange('tn-level', 'level', Number);
+  onChange('tn-bars', 'bars', Number);
+  $('tn-mode').addEventListener('change', (e) => {
+    stop();
+    T().mode = e.target.value;
+    d.save();
+    syncControls();
+    reset();
+  });
+  $('tn-fingering').addEventListener('change', (e) => {
+    T().fingering = e.target.checked;
+    d.save();
+    if (active?.kind === 'follow') showCurrent(active);
+  });
+  const setBpm = (bpm) => {
+    state.bpm = Math.max(40, Math.min(140, bpm));
+    $('tn-bpm').textContent = String(state.bpm);
+    d.save();
+  };
+  $('tn-slower').addEventListener('click', () => setBpm(state.bpm - 5));
+  $('tn-faster').addEventListener('click', () => setBpm(state.bpm + 5));
+
+  $('tn-start').addEventListener('click', () => (T().mode === 'follow' ? startFollow() : startInTime()));
+  $('tn-stop').addEventListener('click', () => {
+    stop();
+    reset();
+  });
+  $('tn-hear').addEventListener('click', () => hear());
+  $('tn-new').addEventListener('click', () => newTune());
+  $('tn-next').addEventListener('click', () => newTune());
+  $('tn-again').addEventListener('click', () => reset());
+  window.addEventListener('resize', () => tune && !$('view-tunes').hidden && sheet?.render());
+
+  function syncControls() {
+    $('tn-key').value = T().key;
+    $('tn-range').value = T().range;
+    $('tn-level').value = String(T().level);
+    $('tn-bars').value = String(T().bars);
+    $('tn-mode').value = T().mode;
+    $('tn-fingering').checked = T().fingering;
+    $('tn-bpm').textContent = String(state.bpm);
+    const follow = T().mode === 'follow';
+    for (const el of document.querySelectorAll('#view-tunes .tn-time-only')) el.hidden = follow;
+    for (const el of document.querySelectorAll('#view-tunes .tn-follow-only')) el.hidden = !follow;
+    const running = active && active.kind !== 'demo';
+    $('tn-start').hidden = !!running;
+    $('tn-stop').hidden = !running;
+    $('tn-hear').disabled = !!running;
+    $('tn-new').disabled = !!running;
+    document.querySelector('#view-tunes .rh-controls').hidden = !!running;
+  }
+
+  // ------------------------------------------------------------- tunes
+
+  function newTune() {
+    stop();
+    tune = generateTune({ recorder: d.recorder(), keyId: T().key, range: T().range, level: T().level, bars: T().bars });
+    reset();
+  }
+
+  /** Show the tune fresh, ready to play. */
+  function reset() {
+    stop();
+    sheet = new RhythmSheet($('tn-sheet'), tune, (m) => writtenMidi(d.recorder(), m), d.recorder().clef);
+    $('tn-results').hidden = true;
+    $('tn-now').hidden = true;
+    $('tn-error').hidden = true;
+    const key = KEYS.find((k) => k.id === tune.keyId);
+    const notes = tune.scale.map((m) => noteInfo(writtenMidi(d.recorder(), m)).name);
+    $('tn-info').textContent = `${key.name} (${key.sig}) on the ${d.recorder().shortName} · notes: ${notes.join(' ')} · starts on ${noteName(followTargets(tune)[0].midi)}`;
+    renderBeats(null);
+    syncControls();
+    setStatus(
+      T().mode === 'follow'
+        ? 'Press Start, then play the tune at your own pace. Each note turns green when the mic hears it, and the next one lights up.'
+        : `Press Start for a count-in of ${clicksPerBar(meterOf(tune))}, then play the tune in time. You'll be marked on the rhythm and the notes.`,
+    );
+  }
+
+  const noteName = (midi) => noteInfo(writtenMidi(d.recorder(), midi)).name;
+
+  function setStatus(text) {
+    $('tn-status').textContent = text;
+  }
+
+  function renderBeats(current, counting = false) {
+    const el = $('tn-beats');
+    if (current == null) {
+      el.replaceChildren();
+      return;
+    }
+    const n = clicksPerBar(meterOf(tune));
+    if (el.childElementCount !== n) el.replaceChildren(...Array.from({ length: n }, (_, i) => Object.assign(document.createElement('span'), { textContent: String(i + 1) })));
+    [...el.children].forEach((c, i) => {
+      c.classList.toggle('on', i === current);
+      c.classList.toggle('count', counting && i === current);
+    });
+  }
+
+  function hear() {
+    stop();
+    const run = { kind: 'demo' };
+    active = run;
+    setStatus('Listen…');
+    run.cancel = playDemo(
+      tune,
+      state.bpm,
+      state.a4,
+      (pos) => sheet.setCursor(pos >= 0 ? pos : null),
+      () => {
+        if (active === run) active = null;
+        sheet.setCursor(null);
+        setStatus('Now you try: press Start.');
+      },
+    );
+  }
+
+  async function micOn() {
+    $('tn-error').hidden = true;
+    try {
+      await d.startMic();
+      return true;
+    } catch (err) {
+      d.showMicError($('tn-error'), err);
+      return false;
+    }
+  }
+
+  // ----------------------------------------------------- note by note
+
+  async function startFollow() {
+    stop();
+    sheet.clearResults();
+    $('tn-results').hidden = true;
+    if (!(await micOn())) return;
+    const targets = followTargets(tune);
+    const run = { kind: 'follow', follower: new Follower(targets), statuses: new Map(), cancelled: false, started: performance.now() };
+    active = run;
+    d.requestWakeLock();
+    syncControls();
+    showCurrent(run);
+    run.unsub = d.listener.onPitch((reading) => {
+      if (run.cancelled) return;
+      d.setLevel($('tn-mic'), reading);
+      const heard = reading.freq && reading.rms >= reading.gate ? d.pitchToMidi(reading.freq) : null;
+      $('tn-heard').textContent = heard != null ? `Hearing: ${noteName(Math.round(heard))}` : 'Hearing: –';
+      const r = run.follower.push(reading.audioTime, heard);
+      if (!r) return;
+      if (r.kind === 'hit') {
+        mark(run, r.target, r.clean ? 'good' : 'close');
+        if (run.follower.done) return finishFollow(run);
+        showCurrent(run);
+      } else {
+        $('tn-said').textContent = `That's ${noteName(r.played)}. This one is ${noteName(r.target.midi)}.`;
+        $('tn-said').className = 'tn-said wrong';
+        mark(run, r.target, 'wrong');
+        setTimeout(() => {
+          if (active === run && run.follower.current === r.target) mark(run, r.target, 'now');
+        }, 450);
+      }
+    });
+  }
+
+  function mark(run, target, status) {
+    for (const i of [target.idx, ...target.also]) run.statuses.set(i, status);
+    sheet.setResults(run.statuses);
+  }
+
+  function showCurrent(run) {
+    const t = run.follower.current;
+    if (!t) return;
+    mark(run, t, 'now');
+    const { pos } = run.follower;
+    $('tn-now').hidden = false;
+    $('tn-want').textContent = noteName(t.midi);
+    $('tn-count').textContent = `note ${pos + 1} of ${run.follower.targets.length}`;
+    if (!run.follower.misses.has(pos)) {
+      $('tn-said').textContent = pos === 0 ? 'Play the first note.' : 'Next note…';
+      $('tn-said').className = 'tn-said';
+    }
+    const f = T().fingering ? fingeringFor(d.recorder(), t.midi) : null;
+    $('tn-fing').innerHTML = f ? fingeringSvg(f) : '';
+    $('tn-fing').hidden = !f;
+    setStatus('Play each note in turn. Tongue repeated notes so the mic hears them separately.');
+  }
+
+  function finishFollow(run) {
+    const secs = (performance.now() - run.started) / 1000;
+    stop();
+    sheet.setResults(run.statuses);
+    sheet.setCursor(null);
+    $('tn-now').hidden = true;
+    const s = run.follower.summary();
+    showResults(
+      s.score,
+      s.score === 100 ? 'Every note right first time!' : s.score >= 80 ? 'Nice reading!' : s.score >= 60 ? 'Getting there' : 'Keep practising',
+      `${s.clean}/${s.total} notes right first time · ${s.wrongs} wrong note${s.wrongs === 1 ? '' : 's'} · ${Math.round(secs)}s`,
+      s.wrongs ? ['Amber notes took more than one go. Try this tune again, or press 🔊 to hear how it goes.'] : ['Try it in time next: switch "How" to "In time".'],
+    );
+    setStatus('Green: right first time. Amber: needed another go.');
+  }
+
+  // ------------------------------------------------------------ in time
+
+  async function startInTime() {
+    stop();
+    sheet.clearResults();
+    $('tn-results').hidden = true;
+    if (!(await micOn())) return;
+    const ctx = d.listener.ctx;
+    const beat = 60 / state.bpm;
+    const m = meterOf(tune);
+    const t0 = ctx.currentTime + 0.3;
+    const start = t0 + m.bpb * beat;
+    const end = start + tune.totalBeats * beat;
+    scheduleBarClicks(ctx, m, t0, beat, 1);
+    if (state.clickWhilePlaying) scheduleBarClicks(ctx, m, start, beat, tune.bars, 0.7);
+    const latency = d.rhythmLatency();
+    const run = { kind: 'time', tracker: new OnsetTracker(), ctx, start, beat, latency, cancelled: false };
+    active = run;
+    d.requestWakeLock();
+    syncControls();
+    run.unsub = d.listener.onPitch((reading) => {
+      if (run.cancelled) return;
+      d.setLevel($('tn-mic'), reading);
+      const midi = reading.freq ? d.pitchToMidi(reading.freq) : null;
+      const tonal = midi != null || (reading.clarity >= 0.4 && reading.rms >= reading.gate);
+      for (const b of reading.blocks) run.tracker.push(b.t, b.rms, reading.gate, midi, tonal);
+      const now = reading.audioTime;
+      const pos = (now - (ctx.outputLatency || 0) - start) / beat;
+      if (pos < 0) {
+        const count = pos < -m.bpb ? -1 : clickIndex(pos, m);
+        renderBeats(count, true);
+        setStatus(count >= clicksPerBar(m) - 1 ? 'Go!' : `Count-in: ${count + 1}`);
+      } else {
+        renderBeats(clickIndex(pos % m.bpb, m));
+        sheet.setCursor(pos);
+        setStatus(`Bar ${Math.min(tune.bars, Math.floor(pos / m.bpb) + 1)} of ${tune.bars}`);
+      }
+      if (now > end + latency + 0.35) finishInTime(run, now);
+    });
+  }
+
+  function finishInTime(run, now) {
+    const played = run.tracker
+      .finish(now)
+      .map((n) => ({ start: n.start - run.latency - run.start, end: n.end - run.latency - run.start, midi: n.midi }))
+      .filter((n) => n.start >= -0.5 * run.beat);
+    stop();
+    const result = scoreRhythm(tune, played, state.bpm, { checkPitch: true });
+    sheet.setCursor(null);
+    const { statuses, offsets } = resultMarks(tune, result);
+    sheet.setResults(statuses, offsets);
+    sheet.setBarLabels(barVerdicts(tune, result));
+    sheet.setPlayed(playedBeats(result, played, run.beat));
+    const wrong = result.notes.filter((n) => n.wrongPitch);
+    const tips = wrong.slice(0, 3).map((n) => `Bar ${n.event.bar + 1}: you played ${noteName(Math.round(n.played.midi))}, it's ${noteName(n.event.midi)}.`);
+    tips.push(...result.tips.filter((t) => !/wrong pitch/.test(t)).slice(0, 2));
+    const right = result.notes.filter((n) => n.played && !n.wrongPitch).length;
+    showResults(
+      result.overall,
+      result.overall >= 85 ? 'Great playing!' : result.overall >= 65 ? 'Nice' : 'Keep at it',
+      `${right}/${result.total} right notes · ${result.onTime}/${result.total} on time · ${result.missed} missed`,
+      tips,
+    );
+    setStatus('Green: right note, on time. Amber: a bit early or late. Red: wrong note or off the beat. Grey: missed.');
+  }
+
+  function showResults(score, verdict, detail, tips) {
+    const ring = $('tn-score-ring');
+    ring.style.setProperty('--pct', String(score));
+    ring.style.setProperty('--ring', d.scoreColor(score));
+    $('tn-score-value').textContent = String(score);
+    $('tn-verdict').textContent = verdict;
+    $('tn-detail').textContent = detail;
+    $('tn-tips').replaceChildren(...tips.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+    $('tn-results').hidden = false;
+    syncControls();
+    $('tn-results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function stop() {
+    const run = active;
+    active = null;
+    if (!run) return;
+    run.cancelled = true;
+    run.cancel?.();
+    run.unsub?.();
+    if (run.kind !== 'demo') {
+      d.listener.stop();
+      d.releaseWakeLock();
+      d.setLevel($('tn-mic'), { rms: 0, gate: 0 });
+    }
+    renderBeats(null);
+    syncControls();
+  }
+
+  // For automated tests only (?debug in the URL): lets a simulated player see the notes.
+  if (typeof location !== 'undefined' && /[?&]debug\b/.test(location.search)) window.__tune = () => ({ tune, run: active });
+
+  return {
+    enter() {
+      if (!tune) newTune();
+      else reset();
+    },
+    leave() {
+      stop();
+    },
+    recorderChanged() {
+      if (tune) newTune();
+    },
+    get busy() {
+      return !!active;
+    },
+    stopIfRunning() {
+      if (active) {
+        stop();
+        reset();
+      }
+    },
+  };
+}

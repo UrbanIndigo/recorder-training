@@ -1,23 +1,24 @@
 // UI controller: navigation, the long-tone exercise, results, and the tuner.
 
-import { RECORDERS, recorderNotes, writtenMidi, detectionRange } from './recorders.js?v=4.4';
-import { noteInfo, midiToFreq, freqToMidi, describeInterval } from './music.js?v=4.4';
-import { PitchListener, playReferenceTone } from './audio.js?v=4.4';
-import { PitchSmoother } from './pitch.js?v=4.4';
-import { LongToneSession, IN_TUNE_CENTS } from './longtone.js?v=4.4';
-import { staffSvg } from './staff.js?v=4.4';
-import { drawPitchChart } from './chart.js?v=4.4';
-import { loadState, saveState, recordAttempt, noteHistory } from './storage.js?v=4.4';
-import { initRhythmView } from './rhythm-view.js?v=4.4';
-import { initEndlessView } from './endless-view.js?v=4.4';
-import { initCalibration } from './calibration.js?v=4.4';
-import { initChordsView } from './chords-view.js?v=4.4';
-import { TapListener } from './tap-input.js?v=4.4';
-import { initGameView } from './game/game.js?v=4.4';
-import { initEarView } from './ear-view.js?v=4.4';
-import { initDanceView } from './dance-view.js?v=4.4';
-import { initLearnView } from './learn-view.js?v=4.4';
-import { initMemoryView } from './memory-view.js?v=4.4';
+import { RECORDERS, recorderNotes, writtenMidi, detectionRange } from './recorders.js?v=4.5';
+import { noteInfo, midiToFreq, freqToMidi, describeInterval } from './music.js?v=4.5';
+import { PitchListener, playReferenceTone } from './audio.js?v=4.5';
+import { PitchSmoother } from './pitch.js?v=4.5';
+import { LongToneSession, IN_TUNE_CENTS } from './longtone.js?v=4.5';
+import { staffSvg } from './staff.js?v=4.5';
+import { drawPitchChart } from './chart.js?v=4.5';
+import { loadState, saveState, recordAttempt, noteHistory } from './storage.js?v=4.5';
+import { initRhythmView } from './rhythm-view.js?v=4.5';
+import { initEndlessView } from './endless-view.js?v=4.5';
+import { initCalibration } from './calibration.js?v=4.5';
+import { initChordsView } from './chords-view.js?v=4.5';
+import { TapListener } from './tap-input.js?v=4.5';
+import { initGameView } from './game/game.js?v=4.5';
+import { initEarView } from './ear-view.js?v=4.5';
+import { initDanceView } from './dance-view.js?v=4.5';
+import { initLearnView } from './learn-view.js?v=4.5';
+import { initMemoryView } from './memory-view.js?v=4.5';
+import { initTuneView } from './tune-view.js?v=4.5';
 
 const $ = (id) => document.getElementById(id);
 const state = loadState();
@@ -33,7 +34,7 @@ const pitchToMidi = (freq) => freqToMidi(freq, state.a4);
 
 // ---------------------------------------------------------------- navigation
 
-const PARENT = { home: null, pick: 'home', run: 'pick', results: 'pick', tuner: 'home', rhythm: 'home', chords: 'home', game: 'home', ear: 'home', dance: 'home', learn: 'home' };
+const PARENT = { home: null, pick: 'home', run: 'pick', results: 'pick', tuner: 'home', rhythm: 'home', chords: 'home', game: 'home', ear: 'home', dance: 'home', learn: 'home', tunes: 'home' };
 let currentView = 'home';
 
 function show(view) {
@@ -44,6 +45,7 @@ function show(view) {
   if (currentView === 'ear') earView.leave();
   if (currentView === 'dance') danceView.leave();
   if (currentView === 'learn') learnView.leave();
+  if (currentView === 'tunes') tuneView.leave();
   if (currentView === 'rhythm') {
     rhythmView.leave();
     endlessView.leave();
@@ -62,6 +64,7 @@ function show(view) {
   if (view === 'ear') earView.enter();
   if (view === 'dance') danceView.enter();
   if (view === 'learn') learnView.enter();
+  if (view === 'tunes') tuneView.enter();
 }
 
 $('back-btn').addEventListener('click', () => show(PARENT[currentView] || 'home'));
@@ -85,6 +88,7 @@ recorderSelect.addEventListener('change', () => {
   rhythmView.recorderChanged();
   endlessView.recorderChanged();
   memoryView.recorderChanged();
+  tuneView.recorderChanged();
 });
 
 $('a4-select').value = String(state.a4);
@@ -256,6 +260,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && rhythmView.busy) rhythmView.stopIfRunning();
   if (document.hidden && endlessView.busy) endlessView.stopIfRunning();
   if (document.hidden && memoryView.busy) memoryView.stopIfRunning();
+  if (document.hidden && tuneView.busy) tuneView.stopIfRunning();
   if (document.hidden && calibration.busy) calibration.stop();
   if (document.hidden && gameView.busy) gameView.stopIfRunning();
   if (document.hidden && danceView.busy) danceView.stopIfRunning();
@@ -531,6 +536,18 @@ const endlessView = initEndlessView(rhythmDeps);
 
 const memoryView = initMemoryView(rhythmDeps);
 
+// Play a Tune always listens with the mic: it needs to hear which note.
+const tuneView = initTuneView({
+  ...rhythmDeps,
+  listener,
+  startMic: async () => {
+    if (calibration.busy) calibration.stop();
+    tapListener.stop();
+    await startMic();
+  },
+  rhythmLatency: () => (state.latencyMs != null ? state.latencyMs / 1000 : listener.estimatedLatency()),
+});
+
 const calibration = initCalibration({
   $,
   state,
@@ -544,6 +561,7 @@ const calibration = initCalibration({
     rhythmView.leave();
     endlessView.leave();
     memoryView.leave();
+    tuneView.leave();
   },
 });
 
