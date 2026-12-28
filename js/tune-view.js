@@ -3,14 +3,14 @@
 // fingering if you want it); "In time" gives a count-in and marks both
 // the rhythm and the notes.
 
-import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, resultMarks, playedBeats } from './rhythm.js?v=4.6';
-import { RhythmSheet } from './notation.js?v=4.6';
-import { scheduleBarClicks, clicksPerBar, clickIndex, playDemo } from './rhythm-play.js?v=4.6';
-import { writtenMidi } from './recorders.js?v=4.6';
-import { noteInfo } from './music.js?v=4.6';
-import { fingeringFor } from './ear.js?v=4.6';
-import { fingeringSvg } from './ear-view.js?v=4.6';
-import { KEYS, RANGES, generateTune, followTargets, Follower, matchedA4 } from './tune.js?v=4.6';
+import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, resultMarks, playedBeats } from './rhythm.js?v=4.7';
+import { RhythmSheet } from './notation.js?v=4.7';
+import { scheduleBarClicks, clicksPerBar, clickIndex, playDemo } from './rhythm-play.js?v=4.7';
+import { writtenMidi } from './recorders.js?v=4.7';
+import { noteInfo } from './music.js?v=4.7';
+import { fingeringFor } from './ear.js?v=4.7';
+import { fingeringSvg } from './ear-view.js?v=4.7';
+import { KEYS, RANGES, generateTune, followTargets, Follower, matchedA4, consistentOffset } from './tune.js?v=4.7';
 
 const BAR_CHOICES = [2, 4, 8];
 
@@ -22,7 +22,7 @@ export function initTuneView(d) {
   T().range ||= '5';
   T().level ||= 1;
   T().bars ||= 4;
-  T().mode ||= 'follow'; // 'follow' (waits for you) or 'time' (count-in)
+  T().how ||= 'time'; // 'time' (count-in, marks rhythm too) or 'follow' (waits for you)
   if (T().fingering == null) T().fingering = true;
 
   let tune = null;
@@ -46,12 +46,16 @@ export function initTuneView(d) {
   onChange('tn-range', 'range');
   onChange('tn-level', 'level', Number);
   onChange('tn-bars', 'bars', Number);
-  $('tn-mode').addEventListener('change', (e) => {
+  function setHow(how) {
     stop();
-    T().mode = e.target.value;
+    T().how = how;
     d.save();
-    syncControls();
     reset();
+  }
+  for (const how of ['time', 'follow']) $(`tn-how-${how}`).addEventListener('click', () => setHow(how));
+  $('tn-intime').addEventListener('click', () => {
+    setHow('time');
+    startInTime();
   });
   $('tn-fingering').addEventListener('change', (e) => {
     T().fingering = e.target.checked;
@@ -68,6 +72,7 @@ export function initTuneView(d) {
     const undoing = $('tn-match').dataset.undo === '1';
     if (active?.kind === 'follow') {
       active.follower.forgive();
+      sheet.setWrongNotes(null);
       showCurrent(active);
     }
     $('tn-said').textContent = `Tuned to A = ${state.a4} Hz. Play the note again.`;
@@ -90,7 +95,7 @@ export function initTuneView(d) {
   $('tn-slower').addEventListener('click', () => setBpm(state.bpm - 5));
   $('tn-faster').addEventListener('click', () => setBpm(state.bpm + 5));
 
-  $('tn-start').addEventListener('click', () => (T().mode === 'follow' ? startFollow() : startInTime()));
+  $('tn-start').addEventListener('click', () => (T().how === 'follow' ? startFollow() : startInTime()));
   $('tn-stop').addEventListener('click', () => {
     stop();
     reset();
@@ -106,10 +111,10 @@ export function initTuneView(d) {
     $('tn-range').value = T().range;
     $('tn-level').value = String(T().level);
     $('tn-bars').value = String(T().bars);
-    $('tn-mode').value = T().mode;
+    for (const how of ['time', 'follow']) $(`tn-how-${how}`).setAttribute('aria-selected', String(T().how === how));
     $('tn-fingering').checked = T().fingering;
     $('tn-bpm').textContent = String(state.bpm);
-    const follow = T().mode === 'follow';
+    const follow = T().how === 'follow';
     for (const el of document.querySelectorAll('#view-tunes .tn-time-only')) el.hidden = follow;
     for (const el of document.querySelectorAll('#view-tunes .tn-follow-only')) el.hidden = !follow;
     const running = active && active.kind !== 'demo';
@@ -118,6 +123,8 @@ export function initTuneView(d) {
     $('tn-hear').disabled = !!running;
     $('tn-new').disabled = !!running;
     document.querySelector('#view-tunes .rh-controls').hidden = !!running;
+    $('tn-how').hidden = !!running;
+    $('tn-intime').hidden = !follow;
   }
 
   // ------------------------------------------------------------- tunes
@@ -131,7 +138,7 @@ export function initTuneView(d) {
   /** Show the tune fresh, ready to play. */
   function reset() {
     stop();
-    sheet = new RhythmSheet($('tn-sheet'), tune, (m) => writtenMidi(d.recorder(), m), d.recorder().clef);
+    sheet = new RhythmSheet($('tn-sheet'), tune, (m) => writtenMidi(d.recorder(), m), d.recorder().clef, { wrongNotes: true });
     $('tn-results').hidden = true;
     $('tn-now').hidden = true;
     $('tn-error').hidden = true;
@@ -140,9 +147,9 @@ export function initTuneView(d) {
     renderBeats(null);
     syncControls();
     setStatus(
-      T().mode === 'follow'
+      T().how === 'follow'
         ? 'Press Start, then play the tune at your own pace. Each note turns green when the mic hears it, and the next one lights up.'
-        : `Press Start for a count-in of ${clicksPerBar(meterOf(tune))}, then play the tune in time. You'll be marked on the rhythm and the notes.`,
+        : `Press Start for a count-in of ${clicksPerBar(meterOf(tune))}, then play the whole tune. It keeps going whatever happens, and rates your notes and timing at the end.`,
     );
   }
 
@@ -237,11 +244,13 @@ export function initTuneView(d) {
       if (r.kind === 'hit') {
         mark(run, r.target, r.clean ? 'good' : 'close');
         offerRetune(null);
+        sheet.setWrongNotes(null);
         if (run.follower.done) return finishFollow(run);
         showCurrent(run);
       } else {
         $('tn-said').textContent = wrongText(r.played, r.target.midi);
         $('tn-said').className = 'tn-said wrong';
+        sheet.setWrongNotes(new Map([[r.target.idx, r.played]]));
         const hz = matchedA4(r.midi, r.target.midi, state.a4);
         offerRetune(hz, `Sure it's ${noteName(r.target.midi)}? Tune the app to my recorder`);
         mark(run, r.target, 'wrong');
@@ -286,7 +295,7 @@ export function initTuneView(d) {
       s.score,
       s.score === 100 ? 'Every note right first time!' : s.score >= 80 ? 'Nice reading!' : s.score >= 60 ? 'Getting there' : 'Keep practising',
       `${s.clean}/${s.total} notes right first time · ${s.wrongs} wrong note${s.wrongs === 1 ? '' : 's'} · ${Math.round(secs)}s`,
-      s.wrongs ? ['Amber notes took more than one go. Try this tune again, or press 🔊 to hear how it goes.'] : ['Try it in time next: switch "How" to "In time".'],
+      s.wrongs ? ['Amber notes took more than one go. Try this tune again, or press 🔊 to hear how it goes.'] : ['Now try the same tune in time.'],
     );
     setStatus('Green: right first time. Amber: needed another go.');
   }
@@ -338,15 +347,29 @@ export function initTuneView(d) {
       .map((n) => ({ start: n.start - run.latency - run.start, end: n.end - run.latency - run.start, midi: n.midi }))
       .filter((n) => n.start >= -0.5 * run.beat);
     stop();
-    const result = scoreRhythm(tune, played, state.bpm, { checkPitch: true });
+    let result = scoreRhythm(tune, played, state.bpm, { checkPitch: true });
+    // Every note out by the same amount: the tuning is wrong, not the
+    // player. Correct it for good, and mark this go as if it had been right.
+    const before = state.a4;
+    const offset = consistentOffset(result.notes.filter((n) => n.played?.midi != null).map((n) => ({ heard: n.played.midi, want: n.event.midi })));
+    const hz = offset == null ? null : matchedA4(offset, 0, before);
+    if (hz != null && hz !== before) {
+      const shift = 12 * Math.log2(hz / before);
+      for (const n of played) if (n.midi != null) n.midi -= shift;
+      d.setA4(hz);
+      showInfo();
+      result = scoreRhythm(tune, played, state.bpm, { checkPitch: true });
+    }
     sheet.setCursor(null);
     const { statuses, offsets } = resultMarks(tune, result);
     sheet.setResults(statuses, offsets);
     sheet.setBarLabels(barVerdicts(tune, result));
     sheet.setPlayed(playedBeats(result, played, run.beat));
     const wrong = result.notes.filter((n) => n.wrongPitch);
-    const tips = wrong.slice(0, 3).map((n) => `Bar ${n.event.bar + 1}: you played ${noteName(Math.round(n.played.midi))}, it's ${noteName(n.event.midi)}.`);
+    sheet.setWrongNotes(new Map(wrong.map((n) => [tune.events.indexOf(n.event), Math.round(n.played.midi)])));
+    const tips = wrong.slice(0, 6).map((n) => `Bar ${n.event.bar + 1}: you played ${noteName(Math.round(n.played.midi))}, it's ${noteName(n.event.midi)}.`);
     tips.push(...result.tips.filter((t) => !/wrong pitch/.test(t)).slice(0, 2));
+    if (state.a4 !== before) tips.unshift(`Every note was coming out the same amount ${state.a4 > before ? 'sharp' : 'flat'}, so the app has tuned itself to your recorder on this device (A = ${state.a4} Hz, was ${before}). Your notes are marked with that fixed. You can change it in Settings on the home screen.`);
     const right = result.notes.filter((n) => n.played && !n.wrongPitch).length;
     showResults(
       result.overall,
@@ -354,7 +377,7 @@ export function initTuneView(d) {
       `${right}/${result.total} right notes · ${result.onTime}/${result.total} on time · ${result.missed} missed`,
       tips,
     );
-    setStatus('Green: right note, on time. Amber: a bit early or late. Red: wrong note or off the beat. Grey: missed.');
+    setStatus('Green: right note, on time. Amber: a bit early or late. Red: off the beat. Grey: missed. For a wrong note, the written note stays black and the small red one is what you played.');
   }
 
   function showResults(score, verdict, detail, tips) {

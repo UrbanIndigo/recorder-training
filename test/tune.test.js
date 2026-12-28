@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tuneScale, generateTune, followTargets, Follower, matchedA4, KEYS, HOLD_SECONDS } from '../js/tune.js';
+import { tuneScale, generateTune, followTargets, Follower, matchedA4, consistentOffset, KEYS, HOLD_SECONDS } from '../js/tune.js';
 import { RECORDERS } from '../js/recorders.js';
 
 function seeded(seed) {
@@ -123,4 +123,29 @@ test('forgiving a mistuned note clears its wrong tries only', () => {
   f.forgive();
   assert.equal(hold(f, 1.2, 74)[0].clean, true);
   assert.deepEqual(f.summary(), { total: 2, clean: 1, wrongs: 1, score: 50 });
+});
+
+test('a consistent offset is the tuning; varied mistakes are the player', () => {
+  const run = (offs, wants = [72, 74, 76, 77, 79, 72]) => consistentOffset(offs.map((o, i) => ({ heard: wants[i] + o, want: wants[i] })));
+  assert.ok(Math.abs(run([1, 1.05, 0.95, 1, 1.1, 1]) - 1) < 0.1);
+  assert.ok(run([1.47, 1.5, 1.4, 1.45, 1.5, -2]) > 1.4); // one real mistake as well
+  assert.equal(run([0, 0.1, 0, -0.1, 0, 0]), null); // in tune
+  assert.equal(run([1, 0, 0, 1, 0, 2]), null); // some wrong notes
+  assert.equal(run([1, 1, 1, 1], [72, 72, 74, 74]), null); // not enough different notes
+  assert.equal(run([2, 2, 2, 2, 2, 2]), null); // a whole tone: not tuning
+});
+
+test('the key signature replaces the signs beside the notes', async () => {
+  const { accidentalsFor } = await import('../js/notation.js');
+  const { writtenMidi } = await import('../js/recorders.js');
+  for (const rec of Object.values(RECORDERS)) {
+    for (const key of KEYS) {
+      const t = generateTune({ recorder: rec, keyId: key.id, range: 'wide', level: 3, bars: 8, random: seeded(7) });
+      assert.deepEqual(t.keySig, key.signs);
+      assert.equal(accidentalsFor(t, (m) => writtenMidi(rec, m)).size, 0, `${rec.id} ${key.id}`);
+    }
+  }
+  // A note outside the key still gets its sign: F natural in G major, then F sharp again.
+  const ex = { keySig: ['F♯'], events: [66, 65, 66].map((midi) => ({ midi, bar: 0 })) };
+  assert.deepEqual([...accidentalsFor(ex, (m) => m)], [[1, '♮'], [2, '♯']]);
 });

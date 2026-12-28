@@ -777,3 +777,11 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 .tn-heard { font-size: 0.82rem; color: var(--text-muted); }
 .tn-fing svg { width: 54px; height: auto; display: block; }
 .tn-match { margin-top: 10px; font-size: 0.88rem; padding: 8px 14px; }
+.wrong-notes { color: var(--bad); }
+.wrong-notes ellipse { fill: var(--bad); }
+.wrong-notes line { stroke: var(--bad); stroke-width: 1.2; }
+.wrong-notes text { fill: var(--bad); font-weight: 700; font-size: 12px; text-anchor: middle; }
+.wrong-notes .wn-acc { font-size: 15px; }
+.wrong-notes .wn-want { fill: var(--good); }
+/* In Play a Tune the red note is the one you played; the written one stays black. */
+#tn-sheet .s-wrong:not(.strip-played) { color: var(--text); }

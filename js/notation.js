@@ -2,8 +2,8 @@
 // printed music (short notes closer together, long notes with more room),
 // so the layout doesn't give the timing away.
 
-import { diatonicStep, noteInfo } from './music.js?v=4.6';
-import { meterOf, soundingNotes } from './rhythm.js?v=4.6';
+import { diatonicStep, noteInfo } from './music.js?v=4.7';
+import { meterOf, soundingNotes } from './rhythm.js?v=4.7';
 
 const GAP = 10; // staff line spacing
 const STAFF_TOP = 34; // within each line block (room above for bar badges); more for high notes
@@ -12,6 +12,9 @@ const MIDDLE = 4; // staff position of the middle line (0 = bottom line)
 const PREFIX_FIRST = 62; // clef + time signature
 const PREFIX = 40; // clef
 const RIGHT = 8;
+const SIG_STEP = 10; // width of each sharp or flat in the key signature
+// Where key signature signs sit on a treble staff (0 = bottom line); two lower in bass clef.
+const SIG_POS = { 'F♯': 8, 'C♯': 5, 'G♯': 9, 'D♯': 6, 'B♭': 4, 'E♭': 7, 'A♭': 3, 'D♭': 6 };
 
 const svgNs = 'http://www.w3.org/2000/svg';
 
@@ -33,7 +36,8 @@ export class RhythmSheet {
     this.clef = clef;
     // For rows in a scrolling score: show the time signature only when it
     // changes, and fix the height so every row lines up.
-    this.options = { showTimeSig: true, fixedHeight: null, ...options };
+    this.options = { showTimeSig: true, fixedHeight: null, wrongNotes: false, ...options };
+    this.namesRoom = this.options.wrongNotes ? 16 : 0; // for the two names setWrongNotes writes under the staff
     this.bottomStep = clef === 'bass' ? 18 : 30; // G2 or E4 on the bottom line
     this.statuses = null;
     this.offsets = null;
@@ -62,6 +66,11 @@ export class RhythmSheet {
       this.belowExtra = Math.max(this.belowExtra, this.options.fixedHeight.below);
     }
     this.accidentals = accidentalsFor(ex, this.toWritten);
+    // The key signature (if the exercise has one) goes on every line.
+    const sig = ex.keySig || [];
+    this.sigWidth = sig.length ? sig.length * SIG_STEP + 4 : 0;
+    const first = PREFIX_FIRST + this.sigWidth;
+    const rest = PREFIX + this.sigWidth;
     const bars = [];
     for (let b = 0; b < ex.bars; b++) {
       const events = ex.events.map((e, i) => ({ e, i })).filter(({ e }) => e.bar === b);
@@ -73,14 +82,14 @@ export class RhythmSheet {
     const lines = [];
     let cur = null;
     for (const bar of bars) {
-      const prefix = lines.length === 0 && !cur ? PREFIX_FIRST : PREFIX;
+      const prefix = lines.length === 0 && !cur ? first : rest;
       const avail = width - (cur ? cur.prefix : prefix) - RIGHT;
       if (cur && (cur.natural + bar.natural) * 0.85 <= avail) {
         cur.bars.push(bar);
         cur.natural += bar.natural;
       } else {
         if (cur) lines.push(cur);
-        cur = { prefix: lines.length === 0 ? PREFIX_FIRST : PREFIX, bars: [bar], natural: bar.natural };
+        cur = { prefix: lines.length === 0 ? first : rest, bars: [bar], natural: bar.natural };
       }
     }
     lines.push(cur);
@@ -88,7 +97,7 @@ export class RhythmSheet {
     // Place everything, stretching each line to the full width.
     this.positions = new Map(); // event index -> { x, line }
     // Extra room under the staff for counting and for the "what you played" strip.
-    this.lineHeight = this.staffTop + 78 + this.belowExtra + (this.counting || this.options.fixedHeight ? 18 : 0) + (this.played ? 26 : 0);
+    this.lineHeight = this.staffTop + 78 + this.belowExtra + (this.counting || this.options.fixedHeight ? 18 : 0) + (this.played ? 26 : 0) + this.namesRoom;
     lines.forEach((line, li) => {
       line.top = li * this.lineHeight;
       const scale = (width - line.prefix - RIGHT) / line.natural;
@@ -123,7 +132,7 @@ export class RhythmSheet {
     this.lines.forEach((line, i) => parts.push(this.drawLine(line, i === 0)));
     parts.push(this.drawNotes());
     if (this.counting) parts.push(this.drawCounting());
-    parts.push('<g class="markers"></g><g class="bar-labels"></g><g class="played-strip"></g>');
+    parts.push('<g class="markers"></g><g class="wrong-notes"></g><g class="bar-labels"></g><g class="played-strip"></g>');
     parts.push('<line class="cursor" x1="0" x2="0" y1="0" y2="0" visibility="hidden"/>');
     const ex = this.exercise;
     this.container.innerHTML = `<svg xmlns="${svgNs}" viewBox="0 0 ${width} ${this.height}" width="100%" class="sheet" role="img" aria-label="Rhythm in ${ex.beatsPerBar}/4, ${ex.bars} bars">${parts.join('')}</svg>`;
@@ -133,6 +142,7 @@ export class RhythmSheet {
     this.cursor = this.svg.querySelector('.cursor');
     if (this.statuses) this.setResults(this.statuses, this.offsets);
     if (this.barLabels) this.setBarLabels(this.barLabels);
+    if (this.wrongNotes) this.setWrongNotes(this.wrongNotes);
     this.drawPlayed();
   }
 
@@ -146,10 +156,16 @@ export class RhythmSheet {
     p.push(this.clef === 'bass'
       ? `<text class="clef clef-bass" x="8" y="${top + GAP * 2.1}" style="font-size:34px">𝄢</text>`
       : `<text class="clef clef-treble" x="6" y="${top + GAP * 3.35}" style="font-size:52px">𝄞</text>`);
+    (this.exercise.keySig || []).forEach((name, i) => {
+      const pos = SIG_POS[name] - (this.clef === 'bass' ? 2 : 0);
+      const y = top + 4 * GAP - pos * (GAP / 2);
+      p.push(`<text class="accidental keysig" x="${41 + i * SIG_STEP}" y="${y + 5}">${name[1]}</text>`);
+    });
     if (first && this.options.showTimeSig) {
       const m = meterOf(this.exercise);
-      p.push(`<text class="timesig" x="46" y="${top + GAP * 1.85}">${m.num}</text>`);
-      p.push(`<text class="timesig" x="46" y="${top + GAP * 3.85}">${m.den}</text>`);
+      const tx = 46 + this.sigWidth;
+      p.push(`<text class="timesig" x="${tx}" y="${top + GAP * 1.85}">${m.num}</text>`);
+      p.push(`<text class="timesig" x="${tx}" y="${top + GAP * 3.85}">${m.den}</text>`);
     }
     for (const bar of line.bars) {
       const x = bar.endX;
@@ -348,7 +364,7 @@ export class RhythmSheet {
     for (const bar of this.bars) {
       if (bar.index > upTo) continue;
       const line = this.lines.find((ln) => ln.bars.includes(bar));
-      const y = line.top + this.staffTop + 4 * GAP + this.belowExtra + (this.counting ? 50 : 30);
+      const y = line.top + this.staffTop + 4 * GAP + this.belowExtra + (this.counting ? 50 : 30) + this.namesRoom;
       const b0 = bar.index * m.bpb;
       const x0 = bar.startX + 6, x1 = bar.endX - 4;
       const x = (beat) => x0 + ((beat - b0) / m.bpb) * (x1 - x0);
@@ -457,12 +473,49 @@ export class RhythmSheet {
     this.statuses = null;
     this.offsets = null;
     this.barLabels = null;
+    this.setWrongNotes(null);
     for (const el of this.svg.querySelectorAll('[data-idx]')) {
       el.classList.remove('s-good', 's-close', 's-off', 's-missed', 's-wrong', 's-hit', 's-now');
     }
     this.markerLayer.innerHTML = '';
     this.labelLayer.innerHTML = '';
     if (this.played) this.setPlayed(null);
+  }
+
+  /**
+   * Show what was played instead: a red notehead beside the written note,
+   * at the pitch that was heard, and both names under the staff
+   * (needs the `wrongNotes` option, which makes room for them).
+   * @param {Map<number, number>|null} wrong event index -> sounding MIDI played
+   */
+  setWrongNotes(wrong) {
+    this.wrongNotes = wrong;
+    const parts = [];
+    for (const [idx, midi] of wrong || []) {
+      const { x: noteX, line: li } = this.positions.get(idx);
+      const line = this.lines[li];
+      const top = line.top + this.staffTop;
+      const bottom = top + 4 * GAP;
+      const step = this.staffPos(midi);
+      const info = noteInfo(this.toWritten(midi));
+      // A natural sign where the key signature says otherwise.
+      const natural = !info.acc && (this.exercise.keySig || []).some((n) => n[0] === info.letter);
+      const sign = natural ? '♮' : info.acc;
+      const x = noteX + 15;
+      const y = bottom - step * (GAP / 2);
+      // Too far off the staff (say, an octave out) to fit: names only.
+      if (y > line.top + 4 && y < bottom + 16 + this.belowExtra) {
+        for (let s = 10; s <= step; s += 2) parts.push(`<line x1="${x - 9}" x2="${x + 9}" y1="${bottom - s * (GAP / 2)}" y2="${bottom - s * (GAP / 2)}"/>`);
+        for (let s = -2; s >= step; s -= 2) parts.push(`<line x1="${x - 9}" x2="${x + 9}" y1="${bottom - s * (GAP / 2)}" y2="${bottom - s * (GAP / 2)}"/>`);
+        parts.push(`<ellipse cx="${x}" cy="${y}" rx="5" ry="3.8" transform="rotate(-20 ${x} ${y})"/>`);
+        if (sign) parts.push(`<text class="wn-acc" x="${x + 10}" y="${y + 5}">${sign}</text>`);
+      }
+      const want = noteInfo(this.toWritten(this.exercise.events[idx].midi)).name;
+      const y0 = bottom + this.belowExtra + 24;
+      parts.push(`<text class="wn-name" x="${noteX}" y="${y0}">${info.name}${natural ? '♮' : ''}✗</text>`);
+      parts.push(`<text class="wn-name wn-want" x="${noteX}" y="${y0 + 14}">${want}✓</text>`);
+    }
+    this.svg.querySelector('.wrong-notes').innerHTML = parts.join('');
   }
 
   /**
@@ -481,7 +534,9 @@ export class RhythmSheet {
       const icon = l.level === 'good' ? '✓ ' : l.level === 'far' ? '✗ ' : '';
       const text = icon + l.text;
       const w = text.length * 6.4 + 14;
-      parts.push(`<g class="bar-label ${l.level}"><rect x="${x}" y="${y}" width="${w}" height="18" rx="9"/><text x="${x + 7}" y="${y + 13}">${text}</text></g>`);
+      // Shrink to fit a narrow bar rather than run into the next badge.
+      const fit = Math.max(0.6, Math.min(1, (bar.endX - x - 1) / w));
+      parts.push(`<g class="bar-label ${l.level}" transform="translate(${x} ${y}) scale(${fit}) translate(${-x} ${-y})"><rect x="${x}" y="${y}" width="${w}" height="18" rx="9"/><text x="${x + 7}" y="${y + 13}">${text}</text></g>`);
     });
     this.labelLayer.innerHTML = parts.join('');
   }
@@ -511,13 +566,15 @@ export class RhythmSheet {
 }
 
 /**
- * Which notes need a sharp, flat or natural sign. No key signature; an
+ * Which notes need a sharp, flat or natural sign. Notes in
+ * the exercise's key signature (`keySig`, e.g. ['F♯']) don't; any other
  * accidental lasts until the end of the bar for that line or space, and a
  * natural cancels it. Tied continuations never repeat the sign.
  * @returns {Map<number, string>} event index -> '♯' | '♭' | '♮'
  */
 export function accidentalsFor(exercise, toWritten) {
   const out = new Map();
+  const signature = new Map((exercise.keySig || []).map((n) => [n[0], n[1]]));
   let bar = -1;
   let inForce = new Map();
   exercise.events.forEach((e, i) => {
@@ -528,7 +585,7 @@ export function accidentalsFor(exercise, toWritten) {
     if (e.rest || e.tied) return;
     const info = noteInfo(toWritten(e.midi));
     const key = `${info.letter}${info.octave}`;
-    const current = inForce.get(key) || '';
+    const current = inForce.get(key) ?? signature.get(info.letter) ?? '';
     if (info.acc !== current) out.set(i, info.acc || '♮');
     inForce.set(key, info.acc);
   });

@@ -4,15 +4,15 @@
 // logic for "follow" mode, where the music waits for you to play each note.
 // No DOM code, so it can be unit tested.
 
-import { memoryExercise } from './memory.js?v=4.6';
+import { memoryExercise } from './memory.js?v=4.7';
 
 /** Keys to play in (sounding pitch class of the home note; sharps and flats fit the app's spelling). */
 export const KEYS = [
-  { id: 'C', name: 'C major', pc: 0, sig: 'no sharps or flats' },
-  { id: 'G', name: 'G major', pc: 7, sig: 'F♯' },
-  { id: 'F', name: 'F major', pc: 5, sig: 'B♭' },
-  { id: 'D', name: 'D major', pc: 2, sig: 'F♯ and C♯' },
-  { id: 'Bb', name: 'B♭ major', pc: 10, sig: 'B♭ and E♭' },
+  { id: 'C', name: 'C major', pc: 0, sig: 'no sharps or flats', signs: [] },
+  { id: 'G', name: 'G major', pc: 7, sig: 'F♯', signs: ['F♯'] },
+  { id: 'F', name: 'F major', pc: 5, sig: 'B♭', signs: ['B♭'] },
+  { id: 'D', name: 'D major', pc: 2, sig: 'F♯ and C♯', signs: ['F♯', 'C♯'] },
+  { id: 'Bb', name: 'B♭ major', pc: 10, sig: 'B♭ and E♭', signs: ['B♭', 'E♭'] },
 ];
 
 /** How many notes the tune can use. */
@@ -93,7 +93,8 @@ export function generateTune({ recorder, keyId = 'C', range = '5', level = 1, me
   const { tonic, notes } = tuneScale(recorder, keyId, range);
   const ex = memoryExercise({ level, meter, pitches: [tonic], bars, random });
   melodise(ex, notes, tonic, random);
-  return { ...ex, keyId, tonic, scale: notes };
+  const keySig = (KEYS.find((k) => k.id === keyId) || KEYS[0]).signs;
+  return { ...ex, keyId, keySig, tonic, scale: notes };
 }
 
 // ------------------------------------------------------------ follow mode
@@ -124,6 +125,21 @@ export function matchedA4(heardMidi, wantMidi, a4) {
   // Close to a standard pitch (within 15 cents): use that.
   const standard = [440, 415].find((s) => Math.abs(12 * Math.log2(hz / s)) < 0.15);
   return standard ?? Math.round(hz);
+}
+
+/**
+ * How far out the tuning is, in semitones, when every note is out by the
+ * same amount: that's the device or the reference pitch, not the fingers.
+ * Needs at least four notes, on three different pitches, nearly all
+ * agreeing. Null if the notes are fine or the mistakes vary.
+ * @param {{heard: number, want: number}[]} notes
+ */
+export function consistentOffset(notes) {
+  if (notes.length < 4 || new Set(notes.map((n) => n.want)).size < 3) return null;
+  const offs = notes.map((n) => n.heard - n.want).sort((a, b) => a - b);
+  const mid = offs[offs.length >> 1];
+  if (Math.abs(mid) < 0.4 || Math.abs(mid) > 1.6) return null;
+  return offs.filter((o) => Math.abs(o - mid) <= 0.35).length >= 0.8 * offs.length ? mid : null;
 }
 
 export const HOLD_SECONDS = 0.18; // a note held steadily this long counts
