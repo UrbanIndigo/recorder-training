@@ -21,6 +21,9 @@ export const CHORD_TYPES = {
   six: { name: '6', symbol: '6', group: 'sus', tones: [[0, 0], [4, 2], [7, 4], [9, 5]], about: 'A major chord with an added major 6th.' },
   minor6: { name: 'minor 6', symbol: 'm6', group: 'sus', tones: [[0, 0], [3, 2], [7, 4], [9, 5]], about: 'A minor chord with an added major 6th.' },
   add9: { name: 'add9', symbol: 'add9', group: 'sus', tones: [[0, 0], [4, 2], [7, 4], [14, 8]], about: 'A major chord with the 9th (the 2nd, an octave up) added.' },
+  minorAdd9: { name: 'minor add9', symbol: 'm(add9)', group: 'sus', tones: [[0, 0], [3, 2], [7, 4], [14, 8]], about: 'A minor chord with the 9th (the 2nd, an octave up) added.' },
+  add11: { name: 'add11', symbol: 'add11', group: 'sus', tones: [[0, 0], [4, 2], [7, 4], [17, 10]], about: 'A major chord with the 11th (the 4th, an octave up) added. Unlike sus4, it keeps the 3rd.' },
+  sixNine: { name: '6/9', symbol: '6/9', group: 'sus', tones: [[0, 0], [4, 2], [7, 4], [9, 5], [14, 8]], about: 'A major chord with both the 6th and the 9th added. No 7th.' },
   dom7: { name: '7 (dominant 7th)', symbol: '7', group: 'sevenths', tones: [[0, 0], [4, 2], [7, 4], [10, 6]], about: 'A major chord plus a minor 7th. Pulls strongly to the chord a 5th below.' },
   maj7: { name: 'major 7th', symbol: 'maj7', group: 'sevenths', tones: [[0, 0], [4, 2], [7, 4], [11, 6]], about: 'A major chord plus a major 7th (a semitone below the octave). Soft and jazzy.' },
   min7: { name: 'minor 7th', symbol: 'm7', group: 'sevenths', tones: [[0, 0], [3, 2], [7, 4], [10, 6]], about: 'A minor chord plus a minor 7th.' },
@@ -35,17 +38,17 @@ export const CHORD_TYPES = {
 
 export const GROUPS = {
   triads: 'Triads (major, minor, diminished, augmented)',
-  sus: 'Suspended & added (sus2, sus4, 6, m6, add9)',
+  sus: 'Suspended & added (sus, 6ths, add chords)',
   sevenths: '7th chords',
   ninths: '9th chords',
 };
 
 export const INVERSION_NAMES = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
 
-/** How many inversions to practise: the 9th of a 9 chord isn't put in the bass. */
+/** How many inversions to practise: an added 9th or 11th isn't put in the bass. */
 export function inversionsOf(type) {
   const t = CHORD_TYPES[type];
-  return t.group === 'ninths' || type === 'add9' ? 3 : t.tones.length;
+  return t.group === 'ninths' || ['add9', 'minorAdd9', 'add11', 'sixNine'].includes(type) ? 3 : t.tones.length;
 }
 
 // Roots, spelled the usual way. Diminished chords sound and read better
@@ -129,7 +132,7 @@ export const PRESETS = [
   { id: 'majmin', name: 'Major & minor triads', types: ['major', 'minor'], inversions: [0], roots: 'all' },
   { id: 'inversions', name: 'Triad inversions', types: ['major', 'minor'], inversions: [0, 1, 2], roots: 'all' },
   { id: 'triads', name: 'All triads + inversions', types: ['major', 'minor', 'dim', 'aug'], inversions: [0, 1, 2], roots: 'all' },
-  { id: 'sus', name: 'Sus & added chords', types: ['sus2', 'sus4', 'six', 'minor6', 'add9'], inversions: [0, 1, 2], roots: 'all' },
+  { id: 'sus', name: 'Sus & added chords', types: ['sus2', 'sus4', 'six', 'minor6', 'add9', 'minorAdd9', 'add11', 'sixNine'], inversions: [0, 1, 2], roots: 'all' },
   { id: 'sevenths', name: '7th chords', types: ['dom7', 'maj7', 'min7', 'halfdim', 'dim7'], inversions: [0], roots: 'all' },
   { id: 'seventhInv', name: '7th chord inversions', types: ['dom7', 'maj7', 'min7', 'halfdim', 'dim7', 'minMaj7', 'sus7'], inversions: [0, 1, 2, 3], roots: 'all' },
   { id: 'everything', name: 'Everything', types: Object.keys(CHORD_TYPES), inversions: [0, 1, 2, 3], roots: 'all' },

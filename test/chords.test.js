@@ -17,6 +17,10 @@ test('chords are spelled properly', () => {
   assert.equal(names(11, 'halfdim'), 'B D F A');
   assert.equal(names(1, 'dim7'), 'C♯ E G B♭');
   assert.equal(names(0, 'add9'), 'C E G D');
+  assert.equal(names(0, 'minorAdd9'), 'C E♭ G D');
+  assert.equal(names(0, 'add11'), 'C E G F');
+  assert.equal(names(5, 'add11'), 'F A C B♭');
+  assert.equal(names(0, 'sixNine'), 'C E G A D');
   assert.equal(names(2, 'min9'), 'D F A C E');
   assert.equal(names(10, 'six'), 'B♭ D F G');
 });

@@ -2,7 +2,7 @@
 // hands. Chords you say are hard are saved and come up more often until
 // you've met them a few times without trouble. No DOM code.
 
-import { CHORD_TYPES, makeChord, inversionsOf, WHITE_ROOTS, ALL_ROOTS } from './chords.js?v=5.3';
+import { CHORD_TYPES, makeChord, inversionsOf, WHITE_ROOTS, ALL_ROOTS } from './chords.js?v=5.4';
 
 /** Seconds per chord at each level. */
 export const SPEEDS = [10, 8, 6, 5, 4, 3.5, 3, 2.5, 2, 1.5];
@@ -15,7 +15,8 @@ export const TRIADS = ['major', 'minor', 'dim', 'aug'];
 /** The chords to choose from, as they're grouped on the screen. */
 export const DRILL_GROUPS = [
   ['Basic', TRIADS],
-  ['Sus and added notes', ['sus2', 'sus4', 'six', 'minor6', 'add9']],
+  ['Sus and 6ths', ['sus2', 'sus4', 'six', 'minor6']],
+  ['Add chords', ['add9', 'minorAdd9', 'add11', 'sixNine']],
   ['9ths', ['dom9', 'maj9', 'min9']],
 ];
 const DRILL_TYPES = DRILL_GROUPS.flatMap(([, types]) => types);
