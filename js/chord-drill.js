@@ -2,7 +2,7 @@
 // hands. Chords you say are hard are saved and come up more often until
 // you've met them a few times without trouble. No DOM code.
 
-import { CHORD_TYPES, makeChord, inversionsOf, WHITE_ROOTS, ALL_ROOTS } from './chords.js?v=5.2';
+import { CHORD_TYPES, makeChord, inversionsOf, WHITE_ROOTS, ALL_ROOTS } from './chords.js?v=5.3';
 
 /** Seconds per chord at each level. */
 export const SPEEDS = [10, 8, 6, 5, 4, 3.5, 3, 2.5, 2, 1.5];
@@ -12,8 +12,16 @@ export const LEARNT_AFTER = 4; // times met without trouble before a hard chord 
 
 export const TRIADS = ['major', 'minor', 'dim', 'aug'];
 
-/** The 7th chords built on each triad. */
-export const SEVENTHS = { major: ['dom7', 'maj7'], minor: ['min7'], dim: ['halfdim', 'dim7'], aug: [] };
+/** The chords to choose from, as they're grouped on the screen. */
+export const DRILL_GROUPS = [
+  ['Basic', TRIADS],
+  ['Sus and added notes', ['sus2', 'sus4', 'six', 'minor6', 'add9']],
+  ['9ths', ['dom9', 'maj9', 'min9']],
+];
+const DRILL_TYPES = DRILL_GROUPS.flatMap(([, types]) => types);
+
+/** The 7th chords built on each chord; the rest are only ever themselves. */
+export const SEVENTHS = { major: ['dom7', 'maj7'], minor: ['min7'], dim: ['halfdim', 'dim7'], aug: [], sus4: ['sus7'] };
 
 /** How often a 7th chord comes up. */
 export const SEVENTH_CHOICES = [['none', 'No 7ths', 0], ['some', 'Sometimes', 0.25], ['half', 'Half the time', 0.5], ['only', '7ths only', 1]];
@@ -81,16 +89,16 @@ export function nextDrillChord(drill, recent = [], random = Math.random) {
     const keys = Object.keys(drill.hard);
     return { ...chordFromKey(keys.find((k) => k !== chordKey(recent.at(-1) || {})) || keys[0]), hard: true };
   }
-  const triads = drill.types.filter((t) => TRIADS.includes(t));
-  const types = triads.length ? triads : ['major'];
+  const chosen = drill.types.filter((t) => DRILL_TYPES.includes(t));
+  const types = chosen.length ? chosen : ['major'];
   const share = SEVENTH_CHOICES.find(([id]) => id === drill.sevenths)?.[2] ?? 0;
   const inversions = (INVERSION_CHOICES.find(([id]) => id === drill.inversions) || INVERSION_CHOICES[0])[2];
   const roots = drill.roots === 'white' ? WHITE_ROOTS : ALL_ROOTS;
   let chord = null;
   for (let i = 0; i < 20; i++) {
     let type = pick(types, random);
-    if (random() < share) {
-      const sevenths = types.flatMap((t) => SEVENTHS[t]);
+    if (SEVENTHS[type] && random() < share) {
+      const sevenths = types.flatMap((t) => SEVENTHS[t] || []);
       if (sevenths.length) type = pick(SEVENTHS[type].length ? SEVENTHS[type] : sevenths, random);
     }
     chord = makeChord(pick(roots, random), type, pick(inversions.filter((n) => n < inversionsOf(type)), random));

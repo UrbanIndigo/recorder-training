@@ -2,11 +2,11 @@
 // hear the piano, so you play along, and press "That was hard" to save a
 // chord for more practice.
 
-import { SPEEDS, SPEED_UP_EVERY, TRIADS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=5.2';
-import { CHORD_TYPES, voicing } from './chords.js?v=5.2';
-import { keyboardSvg } from './keyboard.js?v=5.2';
-import { createPlaybackContext } from './audio.js?v=5.2';
-import { schedulePiano } from './piano-sound.js?v=5.2';
+import { SPEEDS, SPEED_UP_EVERY, DRILL_GROUPS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=5.3';
+import { CHORD_TYPES, voicing } from './chords.js?v=5.3';
+import { keyboardSvg } from './keyboard.js?v=5.3';
+import { createPlaybackContext } from './audio.js?v=5.3';
+import { schedulePiano } from './piano-sound.js?v=5.3';
 
 const GRACE = 700; // ms into a chord when "hard" still means the one before
 
@@ -19,11 +19,11 @@ export function initDrillView(d) {
 
   // ----------------------------------------------------------- controls
 
-  for (const t of TRIADS) {
-    const lab = document.createElement('label');
-    lab.className = 'toggle';
-    lab.innerHTML = `<input type="checkbox" value="${t}"> ${CHORD_TYPES[t].name}`;
-    $('dr-types').append(lab);
+  for (const [group, types] of DRILL_GROUPS) {
+    const set = document.createElement('fieldset');
+    set.className = 'dr-types';
+    set.innerHTML = `<legend>${group}</legend><div class="ch-inv">${types.map((t) => `<label class="toggle"><input type="checkbox" value="${t}"> ${CHORD_TYPES[t].name}</label>`).join('')}</div>`;
+    $('dr-types').append(set);
   }
   for (const [v, label] of SEVENTH_CHOICES) $('dr-sevenths').add(new Option(label, v));
   for (const [v, label] of INVERSION_CHOICES) $('dr-inversions').add(new Option(label, v));

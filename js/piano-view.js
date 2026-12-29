@@ -2,13 +2,13 @@
 // a piano, so nothing is marked: it keeps the beat, scrolls the music, and
 // you say when it's too hard or too easy.
 
-import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.2';
-import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.2';
-import { KEYS } from './tune.js?v=5.2';
-import { noteInfo } from './music.js?v=5.2';
-import { createPlaybackContext } from './audio.js?v=5.2';
-import { schedulePiano } from './piano-sound.js?v=5.2';
-import { scheduleBarClicks } from './rhythm-play.js?v=5.2';
+import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.3';
+import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.3';
+import { KEYS } from './tune.js?v=5.3';
+import { noteInfo } from './music.js?v=5.3';
+import { createPlaybackContext } from './audio.js?v=5.3';
+import { schedulePiano } from './piano-sound.js?v=5.3';
+import { scheduleBarClicks } from './rhythm-play.js?v=5.3';
 
 const AHEAD = 3; // sections kept written out beyond the current one
 const HARDER_EVERY = 4; // sections before "get harder as I go" steps up

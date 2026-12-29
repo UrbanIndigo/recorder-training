@@ -123,7 +123,7 @@ Never-ending music for two hands on a grand staff, made up as you go. The app ca
 A new chord every 4 seconds until you stop. Play it before the next appears.
 
 - **Ten speeds,** from 10 seconds a chord to 1.5, changed while you play or by themselves with **Speed up as I go** (after 16 chords in a row without a hard one).
-- **Chords:** any of major, minor, diminished and augmented; 7ths never, sometimes, half the time or always (dominant and major 7th, minor 7th, half-diminished and diminished 7th); root position only or more inversions; white-key roots or all 12.
+- **Chords:** any of major, minor, diminished, augmented, sus2, sus4, 6, minor 6, add9 and the 9ths; 7ths never, sometimes, half the time or always (dominant and major 7th, minor 7th, half-diminished and diminished 7th, 7sus4); root position only or more inversions; white-key roots or all 12.
 - **The shape on a keyboard** appears straight away, halfway through, or only if you press hard.
 - **That was hard** saves the chord. About a third of chords then come from your hard list (or all of them, with **Only my hard chords**), and one comes off after going by four times without trouble. Just after a change, the button means the chord before.
 

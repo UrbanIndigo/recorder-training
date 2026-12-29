@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordFromKey, SPEEDS, DEFAULT_SPEED, LEARNT_AFTER, SEVENTHS } from '../js/chord-drill.js';
+import { newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordFromKey, SPEEDS, DEFAULT_SPEED, LEARNT_AFTER, SEVENTHS, DRILL_GROUPS } from '../js/chord-drill.js';
 import { makeChord } from '../js/chords.js';
 
 function seeded(seed) {
@@ -73,4 +73,13 @@ test('only hard chords: works with one, two or none saved', () => {
   markHard(drill, b);
   const two = deal(drill, 6).map(chordKey);
   two.forEach((k, i) => i && assert.notEqual(k, two[i - 1]));
+});
+
+test('sus, added-note and 9th chords can be drilled, alone or beside 7ths', () => {
+  const extras = DRILL_GROUPS.slice(1).flatMap(([, types]) => types);
+  const seen = new Set(deal({ ...newDrill(), types: extras, inversions: '3', roots: 'all' }, 600).map((c) => c.type));
+  assert.deepEqual([...seen].sort(), [...extras].sort());
+  // Asking for 7ths turns sus4 into 7sus4 but leaves the others as chosen.
+  const only = new Set(deal({ ...newDrill(), types: ['major', 'sus2', 'sus4'], sevenths: 'only' }, 300).map((c) => c.type));
+  assert.deepEqual([...only].sort(), ['dom7', 'maj7', 'sus2', 'sus7']);
 });
