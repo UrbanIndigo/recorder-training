@@ -2,13 +2,13 @@
 // a piano, so nothing is marked: it keeps the beat, scrolls the music, and
 // you say when it's too hard or too easy.
 
-import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.1';
-import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.1';
-import { KEYS } from './tune.js?v=5.1';
-import { noteInfo } from './music.js?v=5.1';
-import { createPlaybackContext } from './audio.js?v=5.1';
-import { schedulePiano } from './piano-sound.js?v=5.1';
-import { scheduleBarClicks } from './rhythm-play.js?v=5.1';
+import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.2';
+import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.2';
+import { KEYS } from './tune.js?v=5.2';
+import { noteInfo } from './music.js?v=5.2';
+import { createPlaybackContext } from './audio.js?v=5.2';
+import { schedulePiano } from './piano-sound.js?v=5.2';
+import { scheduleBarClicks } from './rhythm-play.js?v=5.2';
 
 const AHEAD = 3; // sections kept written out beyond the current one
 const HARDER_EVERY = 4; // sections before "get harder as I go" steps up
@@ -95,17 +95,17 @@ export function initPianoView(d) {
       : 'Keeps going for as long as you like. If you slip, skip to the next bar and join back in.';
     $('pn-right').options[5].textContent = `6. ${style.swing ? 'Syncopation' : RIGHT_LEVELS[5].name}`;
     const left = leftLevel(p.style, p.left);
-    $('pn-style-text').textContent = style.about;
+    $('pn-style-text').textContent = swings(p.style, p.right, p.left) || !style.swing ? style.about : style.about.replace(/ Swing the eighths.*$/, ' Sixteenths are played even, so no swing at this level.');
     const at = handPosition(p.key);
     const name = (m) => noteInfo(m).label;
-    $('pn-levels').textContent = `${style.name}${style.swing ? ' (swing the eighths: long–short)' : ''} · Left hand: ${left.name.toLowerCase()} · Right hand: ${rightName(p.right)}`;
+    $('pn-levels').textContent = `${style.name}${swings(p.style, p.right, p.left) ? ' (swing the eighths: long–short)' : style.swing ? ' (played straight, not swung)' : ''} · Left hand: ${left.name.toLowerCase()} · Right hand: ${rightName(p.right)}`;
     $('pn-tip').textContent = `${left.tip} Start with your right thumb on ${name(at.right)}${p.left && p.style === 'classical' ? ` and left little finger on ${name(at.left)}` : ''}.`;
     $('pn-start').hidden = !!run;
     $('pn-stop').hidden = !run;
     $('pn-settings').hidden = !!run;
   }
 
-  // Swung styles have no sixteenths: their top level is syncopation.
+  // Swung styles have no sixteenths at level 6, just syncopation.
   const rightName = (id) => (id === 6 && STYLES[P().style].swing ? 'syncopation' : RIGHT_LEVELS[id - 1].name.toLowerCase());
 
   const note = (text) => ($('pn-status').textContent = text);

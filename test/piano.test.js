@@ -53,8 +53,8 @@ test('when the hands play together on beat 1 they agree', () => {
 
 test('harder moves the left hand first, then the right; easier undoes it', () => {
   assert.deepEqual(stepDifficulty({ right: 3, left: 2 }, 1), { right: 3, left: 3 });
-  assert.deepEqual(stepDifficulty({ right: 3, left: 7 }, 1), { right: 4, left: 7 });
-  assert.deepEqual(stepDifficulty({ right: 6, left: 7 }, 1), { right: 6, left: 7 });
+  assert.deepEqual(stepDifficulty({ right: 3, left: 8 }, 1), { right: 4, left: 8 });
+  assert.deepEqual(stepDifficulty({ right: 8, left: 8 }, 1), { right: 8, left: 8 });
   assert.deepEqual(stepDifficulty({ right: 3, left: 3 }, -1), { right: 3, left: 2 });
   assert.deepEqual(stepDifficulty({ right: 3, left: 1 }, -1), { right: 2, left: 1 });
   assert.deepEqual(stepDifficulty({ right: 1, left: 1 }, -1), { right: 1, left: 1 });
@@ -115,4 +115,26 @@ test('the left hand never climbs into the right hand\'s notes', () => {
     const top = Math.max(...s.bars.flatMap((b) => b.left.flatMap((e) => e.midis)));
     assert.ok(top < handPosition(key.id).right && top <= 60, `${style} ${key.id} ${left}: ${top}`);
   }
+});
+
+test('the busy levels are full, with 1-and-a in both hands and no repeated quick notes', () => {
+  const count = (bar) => bar.filter((e) => !e.rest).length;
+  const andA = (bar) => bar.filter((e, i) => e.beat % 1 === 0 && e.beats === 0.5 && bar[i + 1].beats === 0.25 && bar[i + 2]?.beats === 0.25).length;
+  for (const style of Object.keys(STYLES)) for (let i = 0; i < 40; i++) {
+    const s = pianoSection({ style, index: i, right: 7, left: 8, random: seeded(i * 7 + 1) });
+    assert.equal(s.swing, false);
+    for (const b of s.bars) {
+      assert.ok(andA(b.right) >= 2 && andA(b.left) >= 1);
+      assert.ok(count(b.right) >= 8 && count(b.left) >= 6);
+      for (const hand of [b.right, b.left]) hand.forEach((e, k) => k && hand[k - 1].beats === 0.25 && assert.notEqual(e.notes[0].step, hand[k - 1].notes[0].step));
+    }
+    for (const b of pianoSection({ style, index: i, right: 8, left: 2, random: seeded(i) }).bars) assert.ok(count(b.right) >= 12);
+  }
+  assert.equal(pianoSection({ style: 'jazz', right: 6, left: 7 }).swing, true);
+});
+
+test('a beat with sixteenths has its own beam', () => {
+  const at = (lengths) => { let beat = 0; return lengths.map((beats) => { const e = { beat, beats }; beat += beats; return e; }); };
+  assert.deepEqual(beamGroups(at([0.5, 0.5, 0.5, 0.25, 0.25, 2])), [[0, 1], [2, 3, 4]]);
+  assert.deepEqual(beamGroups(at([0.5, 0.5, 0.5, 0.5, 2])), [[0, 1, 2, 3]]);
 });

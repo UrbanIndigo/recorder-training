@@ -2,11 +2,11 @@
 // hear the piano, so you play along, and press "That was hard" to save a
 // chord for more practice.
 
-import { SPEEDS, SPEED_UP_EVERY, TRIADS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=5.1';
-import { CHORD_TYPES, voicing } from './chords.js?v=5.1';
-import { keyboardSvg } from './keyboard.js?v=5.1';
-import { createPlaybackContext } from './audio.js?v=5.1';
-import { schedulePiano } from './piano-sound.js?v=5.1';
+import { SPEEDS, SPEED_UP_EVERY, TRIADS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=5.2';
+import { CHORD_TYPES, voicing } from './chords.js?v=5.2';
+import { keyboardSvg } from './keyboard.js?v=5.2';
+import { createPlaybackContext } from './audio.js?v=5.2';
+import { schedulePiano } from './piano-sound.js?v=5.2';
 
 const GRACE = 700; // ms into a chord when "hard" still means the one before
 

@@ -3,8 +3,8 @@
 // something different, so its levels are ordered by how independent it
 // has to be. No DOM code, so it can be unit tested.
 
-import { KEYS } from './tune.js?v=5.1';
-import { diatonicStep } from './music.js?v=5.1';
+import { KEYS } from './tune.js?v=5.2';
+import { diatonicStep } from './music.js?v=5.2';
 
 export const SECTION_BARS = 4;
 export const BEATS = 4;
@@ -14,9 +14,12 @@ export const RIGHT_LEVELS = [
   { id: 1, name: 'Whole and half notes', bars: [[4], [2, 2]] },
   { id: 2, name: 'Quarter notes', bars: [[2, 1, 1], [1, 1, 2], [1, 1, 1, 1], [2, 2]] },
   { id: 3, name: 'Quarter rests', bars: [[1, 1, 1, -1], [2, 1, -1], [1, -1, 1, 1], [1, 1, 2], [1, -1, 2]] },
-  { id: 4, name: 'Eighth notes', bars: [[0.5, 0.5, 1, 1, 1], [1, 1, 0.5, 0.5, 1], [1, 0.5, 0.5, 2], [0.5, 0.5, 0.5, 0.5, 2], [0.5, 0.5, 1, 0.5, 0.5, 1]] },
-  { id: 5, name: 'Dotted rhythms', bars: [[1.5, 0.5, 2], [1.5, 0.5, 1, 1], [2, 1.5, 0.5], [3, 1], [1.5, 0.5, 1.5, 0.5]] },
-  { id: 6, name: 'Sixteenths and syncopation', bars: [[0.5, 1, 0.5, 2], [0.5, 1, 0.5, 1, 1], [0.25, 0.25, 0.25, 0.25, 1, 2], [0.5, 0.25, 0.25, 1, 1, 1], [1, 0.5, 0.25, 0.25, 2]] },
+  { id: 4, name: 'Eighth notes', bars: [[0.5, 0.5, 1, 0.5, 0.5, 1], [1, 0.5, 0.5, 1, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5, 1, 1], [1, 1, 0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 1, 1, 1]] },
+  { id: 5, name: 'Dotted rhythms', bars: [[1.5, 0.5, 1, 1], [1.5, 0.5, 1.5, 0.5], [1.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 1, 1.5, 0.5], [0.5, 0.5, 0.5, 0.5, 1.5, 0.5]] },
+  { id: 6, name: 'Sixteenths and syncopation', bars: [[0.5, 1, 0.5, 0.5, 1, 0.5], [0.5, 1, 0.5, 0.5, 0.5, 1], [0.25, 0.25, 0.25, 0.25, 1, 0.5, 0.5, 1], [0.5, 0.25, 0.25, 1, 0.5, 0.25, 0.25, 1], [1, 0.5, 0.25, 0.25, 0.5, 0.5, 1], [0.5, 0.25, 0.25, 0.5, 0.5, 1, 1]] },
+  // From here bars are put together beat by beat: see busyBar.
+  { id: 7, name: '1-and-a', bars: [] },
+  { id: 8, name: 'Non-stop sixteenths', bars: [] },
 ];
 
 /** Left-hand levels, from no left hand at all to a tune of its own. */
@@ -29,6 +32,7 @@ export const LEFT_LEVELS = [
   { id: 5, name: 'Steady quarter notes', tip: 'The left is your metronome: a note on every beat, whatever the right does.' },
   { id: 6, name: 'Broken chords in eighths', tip: 'Get the left going on its own until you can stop thinking about it, then add the right.' },
   { id: 7, name: 'Its own tune', tip: 'Two tunes at once. Go slowly, and work out where the hands meet.' },
+  { id: 8, name: 'Its own tune, with 1-and-a', tip: 'Say "one and-a, two and-a" out loud, and notice which hand has the quick notes.' },
 ];
 
 /**
@@ -47,7 +51,7 @@ export const STYLES = {
     name: 'Pop',
     about: 'The four-chord songs: an open fifth in the left hand under a tune that pushes ahead of the beat.',
     progressions: [[0, 4, 5, 3], [5, 3, 0, 4], [0, 5, 3, 4], [0, 3, 5, 4]],
-    rhythms: { 4: [[1, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 0.5, 1, 1]], 5: [[1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1.5, 0.5]], 6: [[0.5, 1, 0.5, 0.5, 0.5, 1], [0.5, 1, 0.5, 2]] },
+    rhythms: { 4: [[1, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 0.5, 1, 1]], 5: [[1.5, 0.5, 1, 1], [1, 0.5, 0.5, 1.5, 0.5]], 6: [[0.5, 1, 0.5, 0.5, 0.5, 1], [0.5, 1, 0.5, 0.5, 0.25, 0.25, 1]] },
     left: { 4: ['Open fifths', 'Little finger and thumb, on 1 and 3.'], 5: ['Driving quarter notes', 'The low note repeats, with the fifth on beat 3.'], 6: ['Rolling eighths', 'Low, fifth, octave, fifth: rock your hand from side to side.'] },
   },
   blues: {
@@ -58,7 +62,7 @@ export const STYLES = {
     blue: true,
     // Twelve bars, so three sections in order.
     form: [[0, 0, 0, 0], [3, 3, 0, 0], [4, 3, 0, 4]],
-    rhythms: { 4: [[0.5, 0.5, 1, 0.5, 0.5, 1], [1, 0.5, 0.5, 1, -1]], 5: [[0.5, 0.5, 0.5, 0.5, 2], [-0.5, 0.5, 1, 2], [1.5, 0.5, 1, -1]], 6: [[-0.5, 0.5, 0.5, 0.5, 1, 1], [0.5, 1, 0.5, 1, -1], [0.5, 1, 0.5, 0.5, 0.5, 1]] },
+    rhythms: { 4: [[0.5, 0.5, 1, 0.5, 0.5, 1], [1, 0.5, 0.5, 1, -1]], 5: [[0.5, 0.5, 0.5, 0.5, 1.5, 0.5], [-0.5, 0.5, 1, 0.5, 0.5, 1], [1.5, 0.5, 0.5, 0.5, -1]], 6: [[-0.5, 0.5, 0.5, 0.5, 1, 1], [0.5, 1, 0.5, 1, -1], [0.5, 1, 0.5, 0.5, 0.5, 1]] },
     left: { 4: ['Shuffle chords', 'The fifth, then the sixth: only your thumb side moves.'], 5: ['Climbing quarter notes', '1 3 5 6 of each chord. Learn the shape once, then move it.'], 6: ['Boogie eighths', 'Up the chord and back down. Get it rolling before adding the right hand.'] },
   },
   jazz: {
@@ -67,7 +71,7 @@ export const STYLES = {
     swing: true,
     sevenths: true,
     progressions: [[1, 4, 0, 5], [1, 4, 0, 0], [2, 5, 1, 4], [0, 5, 1, 4]],
-    rhythms: { 4: [[1, 0.5, 0.5, 1, 1], [1, 0.5, 0.5, 0.5, 0.5, 1]], 5: [[-0.5, 0.5, 1, 1, 1], [1.5, 0.5, 2], [0.5, 0.5, 0.5, 0.5, 2]], 6: [[-0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 1, 0.5, 0.5, 0.5, 1], [-0.5, 1, 0.5, 2]] },
+    rhythms: { 4: [[1, 0.5, 0.5, 1, 1], [1, 0.5, 0.5, 0.5, 0.5, 1]], 5: [[-0.5, 0.5, 1, 1, 1], [1.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 0.5, 0.5, 1.5, 0.5]], 6: [[-0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 1, 0.5, 0.5, 0.5, 1], [-0.5, 1, 0.5, 0.5, 1, 0.5]] },
     left: { 4: ['Shell chords', 'Just the bottom note and the 7th: the two notes that say which chord it is.'], 5: ['Walking bass', 'A note on every beat, walking up the chord and stepping into the next one.'], 6: ['Off-beat chords', 'Beat 1, then just before beat 3, then rest. Say "one… and" out loud.'] },
   },
   bossa: {
@@ -75,7 +79,7 @@ export const STYLES = {
     about: 'Soft Brazilian jazz: straight, even eighths, with a gently rocking bass.',
     sevenths: true,
     progressions: [[0, 0, 1, 4], [1, 4, 0, 5], [0, 5, 1, 4]],
-    rhythms: { 4: [[1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]], 5: [[1.5, 0.5, 1, 1], [1.5, 0.5, 1.5, 0.5]], 6: [[0.5, 1, 0.5, 0.5, 0.5, 1], [-0.5, 0.5, 1, 0.5, 0.5, 1], [0.5, 1, 0.5, 2]] },
+    rhythms: { 4: [[1, 0.5, 0.5, 1, 1], [0.5, 0.5, 1, 1, 1]], 5: [[1.5, 0.5, 1, 1], [1.5, 0.5, 1.5, 0.5]], 6: [[0.5, 1, 0.5, 0.5, 0.5, 1], [-0.5, 0.5, 1, 0.5, 0.5, 1], [0.5, 0.25, 0.25, 0.5, 1, 0.5, 1]] },
     left: { 4: ['Shell chords', 'Just the bottom note and the 7th, on 1 and 3.'], 5: ['Two and two', 'The low note twice, then the fifth twice.'], 6: ['Bossa bass', 'Long, short, long, short: it leans into beats 3 and 1.'] },
   },
 };
@@ -150,6 +154,28 @@ function layOut(lengths) {
   });
 }
 
+// Ways to fill one beat, by how often each comes up. The first is "1-and-a".
+const AND_A = [0.5, 0.25, 0.25];
+const BUSY_BEATS = {
+  7: [[AND_A, 5], [[0.5, 0.5], 2], [[1], 2], [[0.25, 0.25, 0.5], 1], [[0.25, 0.25, 0.25, 0.25], 1]],
+  8: [[[0.25, 0.25, 0.25, 0.25], 5], [AND_A, 3], [[0.25, 0.25, 0.5], 2]],
+  left: [[AND_A, 3], [[0.5, 0.5], 4], [[1], 3]],
+};
+
+/** A full bar built beat by beat, with at least `least` beats of 1-and-a. */
+function busyBar(cells, least, random) {
+  const total = cells.reduce((s, [, w]) => s + w, 0);
+  const beats = Array.from({ length: BEATS }, () => {
+    let r = random() * total;
+    return (cells.find(([, w]) => (r -= w) < 0) || cells[0])[0];
+  });
+  while (beats.filter((b) => b === AND_A).length < least) beats[Math.floor(random() * BEATS)] = AND_A;
+  return beats.flat();
+}
+
+/** Sixteenths are played evenly, so sections with them don't swing. */
+export const swings = (style, right, left) => !!STYLES[style]?.swing && right < 7 && left < 8;
+
 const play = (e, notes) => Object.assign(e, { notes, midis: notes.map((n) => n.midi) });
 
 const barRest = () => [{ beat: 0, beats: BEATS, notes: [], midis: [], rest: true, barRest: true }];
@@ -157,20 +183,23 @@ const barRest = () => [{ beat: 0, beats: BEATS, notes: [], midis: [], rest: true
 /** A tune over a bar: mostly steps, landing on a chord note on beats 1 and 3. */
 function melody(events, style, chord, home, top, walk, random) {
   const chordNotes = (style.sevenths || style.dominant ? [0, 2, 4, 6] : [0, 2, 4]).map((t) => (chord + t) % 7);
+  let quick = false; // the note before was a sixteenth
   for (const e of events) {
     if (e.rest) continue;
     const r = random();
-    const size = r < 0.12 ? 0 : r < 0.75 ? 1 : 2;
+    // Quick notes move to a new finger rather than repeat.
+    const size = r < 0.12 && !quick ? 0 : r < 0.75 ? 1 : 2;
     const dir = random() < 0.5 ? -1 : 1;
     let deg = walk.deg + dir * size;
     if (deg < 0 || deg > top) deg = walk.deg - dir * size;
     deg = Math.max(0, Math.min(top, deg));
     const strong = e.beat % 2 === 0;
     if (strong) {
-      const tones = Array.from({ length: top + 1 }, (_, d) => d).filter((d) => chordNotes.includes(d % 7));
+      const tones = Array.from({ length: top + 1 }, (_, d) => d).filter((d) => chordNotes.includes(d % 7) && !(quick && d === walk.deg));
       deg = tones.reduce((a, b) => (Math.abs(b - deg) < Math.abs(a - deg) ? b : a));
     }
     walk.deg = deg;
+    quick = e.beats < 0.5;
     let alt = alteration(style, chord, deg);
     // The blue note: a flat third, off the strong beats (or over the 4 chord, which has it anyway).
     if (style.blue && deg % 7 === 2 && chord !== 3 && !strong && random() < 0.5) alt = -1;
@@ -185,7 +214,7 @@ function leftBar(level, style, chord, next, home, ceiling, walk, random) {
     let i = 0;
     return layOut(lengths).map((e) => (e.rest ? e : play(e, [].concat(degs[i++]).map((d) => noteAt(home, d, alteration(style, chord, d))))));
   };
-  if (level === 7) return melody(layOut(pick([...RIGHT_LEVELS[1].bars, ...RIGHT_LEVELS[3].bars, ...RIGHT_LEVELS[4].bars.slice(0, 2)], random)), style, chord, home, 4, walk, random);
+  if (level >= 7) return melody(layOut(level === 8 ? busyBar(BUSY_BEATS.left, 1, random) : pick([...RIGHT_LEVELS[3].bars, ...RIGHT_LEVELS[4].bars.slice(0, 3)], random)), style, chord, home, 4, walk, random);
   if (style === STYLES.classical) {
     const tones = LEFT_CHORD[chord];
     const low = tones[0], high = tones.at(-1), mid = tones[1];
@@ -235,8 +264,8 @@ function leftBar(level, style, chord, next, home, ceiling, walk, random) {
  * Four bars for two hands.
  * @param {object} o
  * @param {string} o.keyId
- * @param {number} o.right right-hand level (1–6)
- * @param {number} o.left left-hand level (0–7)
+ * @param {number} o.right right-hand level (1–8)
+ * @param {number} o.left left-hand level (0–8)
  * @param {'five'|'octave'} [o.range] right-hand notes: one hand position, or an octave
  * @param {string} [o.style] a key of STYLES
  * @param {number} [o.index] which section this is, for styles with a longer form
@@ -256,7 +285,7 @@ export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five',
   const chords = style.form ? style.form[index % style.form.length] : pick(style.progressions, random);
   const following = style.form ? style.form[(index + 1) % style.form.length][0] : 0;
   const bars = chords.map((chord, b) => {
-    const rhythm = () => layOut(pick(random() < 0.7 ? own : easier, random));
+    const rhythm = () => layOut(right >= 7 ? busyBar(BUSY_BEATS[right], right === 7 ? 2 : 1, random) : pick(random() < (right > 3 ? 0.85 : 0.7) ? own : easier, random));
     const symbol = style === STYLES.classical ? '' : chordSymbol(style, chord, rHome);
     if (left === 1) {
       // One hand plays the bar, the other the next.
@@ -271,7 +300,7 @@ export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five',
       left: left === 0 ? barRest() : leftBar(left, style, chord, chords[b + 1] ?? following, lHome, Math.min(60, rHome - 1), lWalk, random),
     };
   });
-  return { keyId: key.id, keySig: key.signs, right, left, style: styleId, swing: !!style.swing, bars };
+  return { keyId: key.id, keySig: key.signs, right, left, style: styleId, swing: swings(styleId, right, left), bars };
 }
 
 /**
@@ -321,7 +350,8 @@ export function beamGroups(events) {
     const prev = g && events[g.at(-1)];
     const half = (x) => Math.floor(x.beat / 2);
     const sameBeat = prev && Math.floor(prev.beat) === Math.floor(e.beat);
-    const allEighths = prev && e.beats === 0.5 && g.every((k) => events[k].beats === 0.5) && half(prev) === half(e);
+    const allEighths = prev && e.beats === 0.5 && g.every((k) => events[k].beats === 0.5) && half(prev) === half(e)
+      && !events.some((x) => !x.rest && x.beats < 0.5 && Math.floor(x.beat) === Math.floor(e.beat));
     if (prev && g.at(-1) === i - 1 && (sameBeat || (allEighths && g.length % 2 === 0))) g.push(i);
     else groups.push([i]);
   });
