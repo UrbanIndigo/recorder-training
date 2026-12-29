@@ -810,3 +810,22 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 .dr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .dr-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; align-content: start; }
 .dr-item span { color: var(--text-muted); font-size: 0.88rem; }
+
+/* Hear the Chords */
+.ce-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 18px 0 14px; min-height: 92px; }
+.ce-slot { min-width: 84px; padding: 12px 10px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); text-align: center; display: grid; align-content: center; }
+.ce-slot b { font-size: 1.5rem; }
+.ce-slot span, .ce-slot small { color: var(--text-muted); font-size: 0.82rem; }
+.ce-slot.empty { border-style: dashed; }
+.ce-slot.right { border-color: var(--good); }
+.ce-slot.wrong { border-color: var(--bad); }
+.ce-slot.playing { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.ce-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ce-chord { display: grid; min-width: 74px; justify-items: center; line-height: 1.2; }
+.ce-chord b { font-size: 1.15rem; }
+.ce-chord span { font-size: 0.78rem; font-weight: 500; color: var(--text-muted); }
+.ce-result { text-align: center; font-weight: 700; min-height: 1.5em; margin: 12px 0; }
+.ce-about { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 16px 0; }
+.ce-about b { font-size: 1.2rem; }
+.ce-about p { margin: 6px 0; }
+.ce-same { display: flex; flex-wrap: wrap; gap: 8px; }

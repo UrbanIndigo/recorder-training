@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1f6f5c">
   <title>Recorder Trainer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=5.4">
+  <link rel="stylesheet" href="css/styles.css?v=5.5">
 </head>
 <body>
   <header class="topbar">
@@ -86,7 +86,7 @@
           <small>Turn it up if your playing isn't picked up, down if background noise is. The Mic bar shows the level: it turns green when it hears you, and the line marks the cut-off.</small>
         </div>
       </details>
-      <p class="hint version">Version 5.4</p>
+      <p class="hint version">Version 5.5</p>
     </section>
 
     <!-- Long tone: choose note -->
@@ -945,12 +945,64 @@
           <span class="mode-title">Chord Drill</span>
           <span class="mode-desc">A new chord every 4 seconds, faster as you improve. Major, minor, diminished and augmented, with inversions and 7ths if you want them. Save the hard ones.</span>
         </button>
+        <button class="mode-card" data-goto="chordear">
+          <span class="mode-icon" aria-hidden="true">👂</span>
+          <span class="mode-title">Hear the Chords</span>
+          <span class="mode-desc">Learn how each chord change feels, so you can work out the chords of a song in your head. Compare them, guess them, then imagine them before you hear them.</span>
+        </button>
         <button class="mode-card" data-goto="chords">
           <span class="mode-icon" aria-hidden="true">🎹</span>
           <span class="mode-title">Chords at Your Own Pace</span>
           <span class="mode-desc">Play the chord it asks for, then reveal the answer, compare, and mark whether you got it. Keeps your accuracy and speed for each type.</span>
         </button>
       </div>
+    </section>
+
+    <!-- Hear the chords -->
+    <section class="view" id="view-chordear" hidden>
+      <h2>Hear the Chords</h2>
+      <div class="tabs" role="tablist" id="ce-modes"></div>
+      <p class="mm-intro" id="ce-intro"></p>
+      <div class="rh-controls">
+        <label class="rh-field">Chords
+          <select id="ce-level"></select>
+        </label>
+        <label class="rh-field">How many after home
+          <select id="ce-length"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+        </label>
+        <label class="rh-field">Keys
+          <select id="ce-keys">
+            <option value="same">Stay in one key</option>
+            <option value="change">New key each time</option>
+          </select>
+        </label>
+        <label class="rh-field">Key
+          <select id="ce-key"></select>
+        </label>
+      </div>
+      <div class="ce-slots" id="ce-slots"></div>
+      <div class="ce-buttons" id="ce-buttons"></div>
+      <p class="ce-result" id="ce-result" aria-live="polite"></p>
+      <div class="actions">
+        <button class="btn primary" id="ce-start">▶ Start</button>
+        <button class="btn primary" id="ce-hear" hidden>Now hear it</button>
+        <button class="btn good-btn" id="ce-yes" hidden>✓ What I imagined</button>
+        <button class="btn bad-btn" id="ce-no" hidden>✗ Not quite</button>
+        <button class="btn secondary" id="ce-again" hidden>🔊 Hear it again</button>
+        <button class="btn secondary" id="ce-mine" hidden>🔊 Hear mine</button>
+        <button class="btn secondary" id="ce-undo" hidden>Undo</button>
+      </div>
+      <div class="ce-about" id="ce-about" hidden>
+        <b id="ce-move"></b>
+        <p id="ce-feel"></p>
+        <p class="hint">The same move in other keys:</p>
+        <div class="ce-same" id="ce-same"></div>
+      </div>
+      <div id="ce-stats" hidden>
+        <h3>Your moves (weakest first)</h3>
+        <table class="ch-table"><thead><tr><th>Move</th><th>In your key</th><th class="num">Right</th></tr></thead><tbody id="ce-stats-body"></tbody></table>
+      </div>
+      <p class="hint">The numbers count up from home: in C, the 6 minor is Am; in D, it's Bm. On a computer: 1 to 6 for the chords, Space to hear it again, Enter for the next one.</p>
     </section>
 
     <!-- Chord drill -->
@@ -1163,7 +1215,7 @@
     <button class="btn primary small" id="load-error-reload">Reload</button>
   </p>
   <script>
-    window.APP_VERSION = '5.4';
+    window.APP_VERSION = '5.5';
     // If the app hasn't started after a few seconds, offer a fresh reload.
     setTimeout(function () {
       if (window.appReady) return;
@@ -1174,6 +1226,6 @@
       };
     }, 4000);
   </script>
-  <script type="module" src="js/app.js?v=5.4"></script>
+  <script type="module" src="js/app.js?v=5.5"></script>
 </body>
 </html>

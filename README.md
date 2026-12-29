@@ -118,6 +118,15 @@ Never-ending music for two hands on a grand staff, made up as you go. The app ca
 - **Sound:** click only, or have the app play either hand or both with you.
 - **Hands stay put (classical):** both hands keep to five notes (the right can use an octave), in C, G, F, D or B♭ major, and the hands agree on the main beats. It tells you where to put your thumb and little finger. Note names are optional.
 
+### Piano Training — Hear the Chords
+
+Learn each chord change by how it feels, so you can work out the chords of a song in your head. Chords are counted from home, so C → Am and D → Bm are the same move (1 → 6m).
+
+- **Side by side:** tap two chords to hear the move, what to listen for, and the same move in other keys.
+- **Guess:** hear home, then one to four chords, and tap what you heard. Wrong answers can be played back next to the right ones.
+- **Imagine it:** hear home, see the next chords, hear them in your head, then check and mark yourself.
+- **Five sets of chords,** from 1 and 5 up to all six, in one key or a new key each time. Weak moves come up more often; nothing gets harder unless you choose it.
+
 ### Piano Training — Chord Drill
 
 A new chord every 4 seconds until you stop. Play it before the next appears.
@@ -259,6 +268,7 @@ Code layout (`js/`):
 - `learn-view.js`: the Learn screen
 - `memory.js`, `memory-view.js`: Rhythm Memory: moving up and down, and the screen
 - `piano.js`, `grandstaff.js`, `piano-view.js`: Piano Sheet Music: the two-handed music and its levels, drawing the grand staff, and the screen
+- `chord-ear.js`, `chord-ear-view.js`: Hear the Chords: moves between chords, voicing, marking, and the screen
 - `chord-drill.js`, `drill-view.js`: Chord Drill: choosing chords and the hard list, and the screen
 - `piano-sound.js`: a piano-like tone
 - `tune.js`, `tune-view.js`: Play a Tune: melodies in a key for each recorder, the note-by-note follower, and the screen
