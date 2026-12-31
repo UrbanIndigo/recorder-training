@@ -2,11 +2,11 @@
 // hear the piano, so you play along, and press "That was hard" to save a
 // chord for more practice.
 
-import { SPEEDS, SPEED_UP_EVERY, DRILL_GROUPS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=5.7';
-import { CHORD_TYPES, voicing } from './chords.js?v=5.7';
-import { keyboardSvg } from './keyboard.js?v=5.7';
-import { createPlaybackContext } from './audio.js?v=5.7';
-import { schedulePiano } from './piano-sound.js?v=5.7';
+import { SPEEDS, SPEED_UP_EVERY, DRILL_GROUPS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=5.8';
+import { CHORD_TYPES, voicing } from './chords.js?v=5.8';
+import { keyboardSvg } from './keyboard.js?v=5.8';
+import { createPlaybackContext } from './audio.js?v=5.8';
+import { schedulePiano } from './piano-sound.js?v=5.8';
 
 const GRACE = 700; // ms into a chord when "hard" still means the one before
 
@@ -51,9 +51,17 @@ export function initDrillView(d) {
   $('dr-start').addEventListener('click', start);
   $('dr-stop').addEventListener('click', stop);
   $('dr-hard').addEventListener('click', hard);
+  $('dr-pause').addEventListener('click', pause);
+  $('dr-skip').addEventListener('click', skip);
+  $('dr-peek').addEventListener('click', () => run && !run.shown && reveal());
+  // So that Space doesn't also press the button clicked last.
+  for (const id of ['dr-start', 'dr-hard', 'dr-pause', 'dr-skip', 'dr-peek']) $(id).addEventListener('click', () => $(id).blur());
   window.addEventListener('keydown', (e) => {
     if ($('view-drill').hidden || !run || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.key === ' ' || e.key === 'h') hard();
+    else if (e.key === 'p') pause();
+    else if (e.key === 'ArrowRight') skip();
+    else if (e.key === 'k') $('dr-peek').click();
     else if (e.key === 'ArrowUp') setSpeed(S().speed + 1);
     else if (e.key === 'ArrowDown') setSpeed(S().speed - 1);
     else return;
@@ -74,14 +82,16 @@ export function initDrillView(d) {
     $('dr-card').hidden = !run;
     $('dr-start').hidden = !!run;
     $('dr-stop').hidden = !run;
-    $('dr-hard').hidden = !run;
+    for (const id of ['dr-hard', 'dr-pause', 'dr-skip', 'dr-peek']) $(id).hidden = !run;
+    $('dr-pause').textContent = run?.paused ? '▶ Carry on' : '⏸ Pause';
+    $('dr-card').classList.toggle('paused', !!run?.paused);
     renderHard();
   }
 
   // ---------------------------------------------------------- drilling
 
   function start() {
-    run = { chord: null, prev: null, elapsed: 0, last: performance.now(), count: 0, streak: 0, shown: false, flagged: false, prevFlagged: false };
+    run = { chord: null, prev: null, elapsed: 0, last: performance.now(), count: 0, streak: 0, shown: false, flagged: false, prevFlagged: false, paused: false, auto: false };
     if (S().sound) soundCtx = createPlaybackContext();
     d.requestWakeLock();
     note('');
@@ -103,10 +113,28 @@ export function initDrillView(d) {
     note(`${n} chord${n === 1 ? '' : 's'} this time.`);
   }
 
-  function next() {
+  function pause() {
+    if (!run) return;
+    run.paused = !run.paused;
+    note(run.paused ? 'Paused. Take your time: Skip goes to the next chord and stays paused.' : '');
+    sync();
+  }
+
+  /**
+   * On to the next chord early. It only counts towards learning a hard chord
+   * if you were taking your time over it and didn't need to see the keys.
+   */
+  function skip() {
+    if (!run) return;
+    note('');
+    next({ auto: false, fine: run.paused && !run.shown });
+  }
+
+  function next({ auto = true, fine = true } = {}) {
+    run.auto = auto;
     if (run.chord) {
       run.count++;
-      if (!run.flagged) {
+      if (!run.flagged && fine) {
         if (markFine(S(), run.chord)) note(`${run.chord.symbol} is off your hard list: well learnt!`);
         run.streak++;
         if (S().faster && run.streak >= SPEED_UP_EVERY && S().speed < SPEEDS.length - 1) {
@@ -132,12 +160,14 @@ export function initDrillView(d) {
     $('dr-keys').innerHTML = keys(c);
     $('dr-notes').textContent = noteNames(c);
     $('dr-answer').classList.toggle('waiting', S().show !== 'now');
+    $('dr-peek').disabled = false;
     if (S().show === 'now') reveal();
     renderHard();
   }
 
   function reveal() {
     run.shown = true;
+    $('dr-peek').disabled = true;
     $('dr-answer').classList.remove('waiting');
     if (soundCtx) for (const m of voicing(run.chord)) schedulePiano(soundCtx, m, soundCtx.currentTime + 0.02, 1.6, state.a4);
   }
@@ -146,7 +176,7 @@ export function initDrillView(d) {
     if (!run) return;
     run.raf = requestAnimationFrame(frame);
     // Time away (another tab, a locked phone) doesn't count.
-    run.elapsed += Math.max(0, Math.min(250, now - run.last));
+    if (!run.paused) run.elapsed += Math.max(0, Math.min(250, now - run.last));
     run.last = now;
     const total = SPEEDS[S().speed] * 1000;
     if (!run.shown && S().show === 'half' && run.elapsed >= total / 2) reveal();
@@ -157,7 +187,7 @@ export function initDrillView(d) {
   /** Save the chord as hard, and show it. Just after a change, it means the one before. */
   function hard() {
     if (!run) return;
-    const before = run.prev && run.elapsed < GRACE;
+    const before = run.prev && run.auto && !run.paused && run.elapsed < GRACE;
     const chord = before ? run.prev : run.chord;
     if (before ? run.prevFlagged : run.flagged) return;
     markHard(S(), chord);

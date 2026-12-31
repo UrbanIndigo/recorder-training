@@ -2,7 +2,7 @@
 // you've got (rhythm level, and how many bars at once, which you choose)
 // and the rules for moving up and down. No DOM code, so it can be unit tested.
 
-import { LEVELS, generateFromCells, cellFitsMeter } from './rhythm.js?v=5.7';
+import { LEVELS, generateFromCells, cellFitsMeter } from './rhythm.js?v=5.8';
 
 export const MAX_BARS = 4;
 export const PASS = 80; // a score this good counts towards moving up

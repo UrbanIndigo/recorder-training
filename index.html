@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1f6f5c">
   <title>Recorder Trainer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=5.7">
+  <link rel="stylesheet" href="css/styles.css?v=5.8">
 </head>
 <body>
   <header class="topbar">
@@ -86,7 +86,7 @@
           <small>Turn it up if your playing isn't picked up, down if background noise is. The Mic bar shows the level: it turns green when it hears you, and the line marks the cut-off.</small>
         </div>
       </details>
-      <p class="hint version">Version 5.7</p>
+      <p class="hint version">Version 5.8</p>
     </section>
 
     <!-- Long tone: choose note -->
@@ -1070,7 +1070,7 @@
     <section class="view" id="view-drill" hidden>
       <h2>Chord Drill</h2>
       <div id="dr-settings">
-        <p class="mm-intro">Play each chord before the next one appears. Press <b>That was hard</b> to save a chord and see it more often.</p>
+        <p class="mm-intro">Play each chord before the next one appears. Press <b>That was hard</b> to save a chord and see it more often, or <b>Pause</b> to take your time.</p>
         <div id="dr-types"></div>
         <div class="rh-controls">
           <label class="rh-field">7ths
@@ -1100,6 +1100,9 @@
       <div class="pn-bar-top">
         <button class="btn primary" id="dr-start">▶ Start</button>
         <button class="btn secondary" id="dr-stop" hidden>■ Stop</button>
+        <button class="btn secondary" id="dr-pause" hidden>⏸ Pause</button>
+        <button class="btn secondary" id="dr-skip" hidden>Skip →</button>
+        <button class="btn secondary" id="dr-peek" hidden>Show keys</button>
         <div class="stepper">
           <button class="icon-btn" id="dr-slower" aria-label="Slower">−</button>
           <span id="dr-speed"></span>
@@ -1123,7 +1126,7 @@
       <h3>My hard chords <span id="dr-hard-count"></span></h3>
       <p class="hint" id="dr-hard-empty">Nothing saved yet. Chords you mark as hard are kept here, and come off once they've gone by four times without trouble.</p>
       <ul class="dr-list" id="dr-hard-list"></ul>
-      <p class="hint">On a computer: Space for hard, ↑ and ↓ for the speed.</p>
+      <p class="hint">On a computer: Space for hard, P to pause, → to skip, K to show the keys, ↑ and ↓ for the speed.</p>
     </section>
 
     <!-- Piano sheet music -->
@@ -1277,7 +1280,7 @@
     <button class="btn primary small" id="load-error-reload">Reload</button>
   </p>
   <script>
-    window.APP_VERSION = '5.7';
+    window.APP_VERSION = '5.8';
     // If the app hasn't started after a few seconds, offer a fresh reload.
     setTimeout(function () {
       if (window.appReady) return;
@@ -1288,6 +1291,6 @@
       };
     }, 4000);
   </script>
-  <script type="module" src="js/app.js?v=5.7"></script>
+  <script type="module" src="js/app.js?v=5.8"></script>
 </body>
 </html>
