@@ -1,7 +1,7 @@
 // Progression Loops: chord progressions written as steps of the key, so
 // one progression can be played, and remembered, in all twelve. No DOM code.
 
-import { CHORD_TYPES } from './chords.js?v=5.6';
+import { CHORD_TYPES } from './chords.js?v=5.7';
 
 const LETTERS = 'CDEFGAB';
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
@@ -76,6 +76,13 @@ export function chordsInKey(prog, keyPc) {
   });
 }
 
+/** The drum beat that suits a progression. */
+export function beatForLoop(prog) {
+  if (prog.id === 'bluebossa') return 'bossa';
+  if (prog.id === 'blues') return 'shuffle';
+  return prog.group === 'Pop and rock' ? 'pop' : 'swing';
+}
+
 export const barCount = (prog) => prog.bars.split(' ').length;
 
 /**
@@ -136,5 +143,5 @@ export function shownAs(show, round, peek) {
 }
 
 export function newLoop() {
-  return { id: 'axis', keyPc: 0, order: 'fourths', rounds: 4, show: 'names', sound: 'click', keys: true, bpm: 60, known: {} };
+  return { id: 'axis', keyPc: 0, order: 'fourths', rounds: 4, show: 'names', sound: 'click', keys: true, bpm: 60, drums: 'auto', known: {} };
 }

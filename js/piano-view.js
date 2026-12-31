@@ -2,13 +2,14 @@
 // a piano, so nothing is marked: it keeps the beat, scrolls the music, and
 // you say when it's too hard or too easy.
 
-import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.6';
-import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.6';
-import { KEYS } from './tune.js?v=5.6';
-import { noteInfo } from './music.js?v=5.6';
-import { createPlaybackContext } from './audio.js?v=5.6';
-import { schedulePiano } from './piano-sound.js?v=5.6';
-import { scheduleBarClicks } from './rhythm-play.js?v=5.6';
+import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.7';
+import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.7';
+import { KEYS } from './tune.js?v=5.7';
+import { noteInfo } from './music.js?v=5.7';
+import { createPlaybackContext } from './audio.js?v=5.7';
+import { schedulePiano } from './piano-sound.js?v=5.7';
+import { scheduleDrums, beatForPiano } from './drums.js?v=5.7';
+import { scheduleBarClicks } from './rhythm-play.js?v=5.7';
 
 const AHEAD = 3; // sections kept written out beyond the current one
 const HARDER_EVERY = 4; // sections before "get harder as I go" steps up
@@ -17,7 +18,7 @@ const PASS_TEXT = { right: 'Right hand alone', left: 'Left hand alone', both: 'B
 
 export function initPianoView(d) {
   const { $, state } = d;
-  state.piano = { style: 'classical', key: 'C', right: 2, left: 2, range: 'five', bpm: 60, mode: 'straight', sound: 'click', harder: false, names: false, ...state.piano };
+  state.piano = { style: 'classical', key: 'C', right: 2, left: 2, range: 'five', bpm: 60, mode: 'straight', sound: 'click', harder: false, names: false, drums: true, ...state.piano };
   const P = () => state.piano;
   let sections = []; // { data, el, sheet, tag }
   let written = 0; // sections written, so a 12-bar blues comes round in order
@@ -45,6 +46,7 @@ export function initPianoView(d) {
   setting('pn-range', 'range');
   setting('pn-sound', 'sound', { rewrite: false });
   setting('pn-harder', 'harder', { rewrite: false });
+  setting('pn-drums', 'drums', { rewrite: false });
   setting('pn-names', 'names');
   for (const mode of ['straight', 'build']) $(`pn-mode-${mode}`).addEventListener('click', () => {
     P().mode = mode;
@@ -88,6 +90,7 @@ export function initPianoView(d) {
     for (const [id, key] of [['pn-style', 'style'], ['pn-key', 'key'], ['pn-right', 'right'], ['pn-left', 'left'], ['pn-range', 'range'], ['pn-sound', 'sound']]) $(id).value = String(p[key]);
     $('pn-harder').checked = p.harder;
     $('pn-names').checked = p.names;
+    $('pn-drums').checked = p.drums;
     $('pn-bpm').textContent = String(p.bpm);
     for (const mode of ['straight', 'build']) $(`pn-mode-${mode}`).setAttribute('aria-selected', String(p.mode === mode));
     $('pn-mode-text').textContent = p.mode === 'build'
@@ -211,7 +214,8 @@ export function initPianoView(d) {
     const t = run.nextStart;
     const start = t + (countIn ? BEATS * beat : 0);
     if (countIn) scheduleBarClicks(ctx, METER, t, beat, 1, 1);
-    scheduleBarClicks(ctx, METER, start, beat, SECTION_BARS, 0.6);
+    if (P().drums) scheduleDrums({ ctx, style: beatForPiano(section.data.style, section.data.swing), start, beat, bars: SECTION_BARS });
+    else scheduleBarClicks(ctx, METER, start, beat, SECTION_BARS, 0.6);
     const sounding = ['right', 'left'].filter((h) => P().sound === 'both' || P().sound === h || (P().sound === 'rest' && hands !== 'both' && hands !== h));
     section.data.bars.forEach((bar, b) => {
       for (const h of sounding) for (const e of bar[h]) for (const m of e.midis) {

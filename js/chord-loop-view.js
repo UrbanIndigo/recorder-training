@@ -2,11 +2,12 @@
 // another key, for as long as you like. Names can be hidden so it's played
 // from memory.
 
-import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, newLoop } from './chord-loop.js?v=5.6';
-import { keyboardSvg } from './keyboard.js?v=5.6';
-import { createPlaybackContext } from './audio.js?v=5.6';
-import { schedulePiano } from './piano-sound.js?v=5.6';
-import { scheduleBarClicks } from './rhythm-play.js?v=5.6';
+import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, beatForLoop, newLoop } from './chord-loop.js?v=5.7';
+import { keyboardSvg } from './keyboard.js?v=5.7';
+import { createPlaybackContext } from './audio.js?v=5.7';
+import { schedulePiano } from './piano-sound.js?v=5.7';
+import { BEATS_FOR, scheduleDrums } from './drums.js?v=5.7';
+import { scheduleBarClicks } from './rhythm-play.js?v=5.7';
 
 const METER = { bpb: 4, click: 1 };
 
@@ -29,6 +30,9 @@ export function initChordLoopView(d) {
   }
   for (const [v, label] of KEY_ORDERS) $('cl-order').add(new Option(label, v));
   for (const [v, label] of SHOW_CHOICES) $('cl-show').add(new Option(label, v));
+  $('cl-drums').add(new Option('Match the music', 'auto'));
+  for (const [v, b] of Object.entries(BEATS_FOR)) $('cl-drums').add(new Option(b.name, v));
+  $('cl-drums').add(new Option('Off (click)', 'off'));
   const setting = (id, key, parse = (v) => v) => $(id).addEventListener('change', (e) => {
     S()[key] = e.target.type === 'checkbox' ? e.target.checked : parse(e.target.value);
     if (key === 'id') S().keyPc = prog().home || 0;
@@ -42,6 +46,7 @@ export function initChordLoopView(d) {
   setting('cl-show', 'show');
   setting('cl-sound', 'sound');
   setting('cl-keys', 'keys');
+  setting('cl-drums', 'drums');
   const setBpm = (bpm) => {
     S().bpm = Math.max(30, Math.min(200, bpm));
     d.save();
@@ -88,7 +93,7 @@ export function initChordLoopView(d) {
     const p = prog();
     $('cl-prog').value = p.id;
     $('cl-key').replaceChildren(...Array.from({ length: 12 }, (_, pc) => new Option(keyName(p, pc), String(pc))));
-    for (const [id, key] of [['cl-key', 'keyPc'], ['cl-order', 'order'], ['cl-rounds', 'rounds'], ['cl-show', 'show'], ['cl-sound', 'sound']]) $(id).value = String(s[key]);
+    for (const [id, key] of [['cl-key', 'keyPc'], ['cl-order', 'order'], ['cl-rounds', 'rounds'], ['cl-show', 'show'], ['cl-sound', 'sound'], ['cl-drums', 'drums']]) $(id).value = String(s[key]);
     $('cl-order').closest('label').hidden = s.rounds === 0;
     $('cl-keys').checked = s.keys;
     $('cl-bpm').textContent = String(s.bpm);
@@ -139,7 +144,9 @@ export function initChordLoopView(d) {
     const t = run.nextStart;
     const start = t + (run.fresh ? 4 * beat : 0);
     if (run.fresh) scheduleBarClicks(ctx, METER, t, beat, 1, 1);
-    scheduleBarClicks(ctx, METER, start, beat, barCount(p), 0.6);
+    const { drums } = S();
+    if (drums === 'off') scheduleBarClicks(ctx, METER, start, beat, barCount(p), 0.6);
+    else scheduleDrums({ ctx, style: drums === 'auto' ? beatForLoop(p) : drums, start, beat, bars: barCount(p) });
     const { sound } = S();
     if (sound === 'both' || sound === 'bass' || (sound === 'first' && run.round === 0)) {
       chords.forEach((c, i) => {

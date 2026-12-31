@@ -115,7 +115,7 @@ Never-ending music for two hands on a grand staff, made up as you go. The app ca
 - **Too hard / Too easy** (or the ↓ and ↑ keys) changes the level from the next new line without stopping. The left hand changes first. **Get harder as I go** steps up every 16 bars.
 - **Build it up:** each four bars comes round four times, with a count-in each time: right hand alone, left hand alone, then both together twice. The resting hand is greyed out, and the app can play it for you.
 - **Styles:** classical, pop (four-chord songs), blues (a real 12-bar form, flat 7ths and blue notes, swung), jazz (2–5–1s with 7th chords, shell chords, walking bass, swung) and bossa nova. Each has its own chords, right-hand rhythms and left-hand patterns, at the same levels, with chord names above the staff.
-- **Sound:** click only, or have the app play either hand or both with you.
+- **Sound:** drums to match the style (or a plain click), and the app can play either hand or both with you.
 - **Hands stay put (classical):** both hands keep to five notes (the right can use an octave), in C, G, F, D or B♭ major, and the hands agree on the main beats. It tells you where to put your thumb and little finger. Note names are optional.
 
 ### Piano Training — Progression Loops
@@ -125,7 +125,8 @@ A chord progression goes round to a click, with the bar you're in shaded, then m
 - **Progressions:** pop and rock (1 5 6m 4 and friends, Pachelbel's Canon), 12-bar and jazz blues, 2–5–1s, turnarounds, and the opening chords of Autumn Leaves, Fly Me to the Moon, Take the A Train and Blue Bossa.
 - **Keys:** stay in one, or change after 1, 2, 4 or 8 times round: round the circle of fourths, up a semitone or tone, at random, or only keys you haven't ticked.
 - **From memory:** show names, names the first time only, numbers only, or nothing. **Peek** shows them for that time round.
-- **Sound:** click, the chords the first time, bass notes, or chords all the way. The keyboard shows the right hand in the inversion nearest the chord before.
+- **Drums:** pop, straight sixteenths, blues shuffle, jazz swing or bossa nova, picked to match the progression unless you choose, with a small fill before it goes round again. Or a plain click.
+- **Sound:** just the beat, the chords the first time, bass notes, or chords all the way. The keyboard shows the right hand in the inversion nearest the chord before.
 - **Keys I know it in:** tick off all 12 for each progression.
 
 ### Piano Training — Hear the Chords
@@ -278,6 +279,7 @@ Code layout (`js/`):
 - `learn-view.js`: the Learn screen
 - `memory.js`, `memory-view.js`: Rhythm Memory: moving up and down, and the screen
 - `piano.js`, `grandstaff.js`, `piano-view.js`: Piano Sheet Music: the two-handed music and its levels, drawing the grand staff, and the screen
+- `drums.js`: a synthesised drum kit and a beat for each style
 - `chord-loop.js`, `chord-loop-view.js`: Progression Loops: progressions in any key, voicings, key order, and the screen
 - `chord-ear.js`, `chord-ear-view.js`: Hear the Chords: moves between chords, voicing, marking, and the screen
 - `chord-drill.js`, `drill-view.js`: Chord Drill: choosing chords and the hard list, and the screen
