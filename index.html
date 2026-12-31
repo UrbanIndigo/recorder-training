@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1f6f5c">
   <title>Recorder Trainer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=5.5">
+  <link rel="stylesheet" href="css/styles.css?v=5.6">
 </head>
 <body>
   <header class="topbar">
@@ -86,7 +86,7 @@
           <small>Turn it up if your playing isn't picked up, down if background noise is. The Mic bar shows the level: it turns green when it hears you, and the line marks the cut-off.</small>
         </div>
       </details>
-      <p class="hint version">Version 5.5</p>
+      <p class="hint version">Version 5.6</p>
     </section>
 
     <!-- Long tone: choose note -->
@@ -945,6 +945,11 @@
           <span class="mode-title">Chord Drill</span>
           <span class="mode-desc">A new chord every 4 seconds, faster as you improve. Major, minor, diminished and augmented, with inversions and 7ths if you want them. Save the hard ones.</span>
         </button>
+        <button class="mode-card" data-goto="loops">
+          <span class="mode-icon" aria-hidden="true">🔁</span>
+          <span class="mode-title">Progression Loops</span>
+          <span class="mode-desc">Pop, blues and jazz progressions going round to a beat. Learn one, hide the names, then take it through all 12 keys.</span>
+        </button>
         <button class="mode-card" data-goto="chordear">
           <span class="mode-icon" aria-hidden="true">👂</span>
           <span class="mode-title">Hear the Chords</span>
@@ -956,6 +961,59 @@
           <span class="mode-desc">Play the chord it asks for, then reveal the answer, compare, and mark whether you got it. Keeps your accuracy and speed for each type.</span>
         </button>
       </div>
+    </section>
+
+    <!-- Progression loops -->
+    <section class="view" id="view-loops" hidden>
+      <h2>Progression Loops</h2>
+      <div id="cl-settings">
+        <div class="rh-controls">
+          <label class="rh-field">Progression
+            <select id="cl-prog"></select>
+          </label>
+          <label class="rh-field">Start in
+            <select id="cl-key"></select>
+          </label>
+          <label class="rh-field">Times in each key
+            <select id="cl-rounds"><option value="1">1</option><option value="2">2</option><option value="4">4</option><option value="8">8</option><option value="0">Stay in one key</option></select>
+          </label>
+          <label class="rh-field">Then go
+            <select id="cl-order"></select>
+          </label>
+          <label class="rh-field">Show
+            <select id="cl-show"></select>
+          </label>
+          <label class="rh-field">Sound
+            <select id="cl-sound">
+              <option value="click">Click only</option>
+              <option value="first">Chords the first time, then click</option>
+              <option value="bass">Bass notes with me</option>
+              <option value="both">Chords with me</option>
+            </select>
+          </label>
+          <label class="toggle"><input type="checkbox" id="cl-keys"> Show the keys</label>
+        </div>
+        <p class="tn-info" id="cl-about"></p>
+      </div>
+      <div class="pn-bar-top">
+        <button class="btn primary" id="cl-start">▶ Start</button>
+        <button class="btn secondary" id="cl-stop" hidden>■ Stop</button>
+        <button class="btn secondary" id="cl-peek" hidden>Peek</button>
+        <button class="btn secondary" id="cl-next" hidden>Next key</button>
+        <div class="stepper">
+          <button class="icon-btn" id="cl-slower" aria-label="Slower">−</button>
+          <span><span id="cl-bpm">60</span> bpm</span>
+          <button class="icon-btn" id="cl-faster" aria-label="Faster">+</button>
+        </div>
+      </div>
+      <div class="cl-head"><b id="cl-title"></b> <span id="cl-round"></span><div class="beat-row small" id="cl-beats" aria-hidden="true"></div></div>
+      <div class="cl-grid" id="cl-grid"></div>
+      <div class="cl-keys" id="cl-keys-box"><div id="cl-keyboard"></div><p class="ch-notes" id="cl-hands"></p></div>
+      <p class="rh-status" id="cl-status" aria-live="polite"></p>
+      <h3>Keys I know it in <span id="cl-count"></span></h3>
+      <div class="cl-known" id="cl-known"></div>
+      <div class="actions left"><button class="btn secondary small" id="cl-know"></button></div>
+      <p class="hint">The app can't hear your piano, so tick a key once you can play it without looking at the chords. On a computer: Space to peek, → for the next key, ↑ and ↓ for the speed.</p>
     </section>
 
     <!-- Hear the chords -->
@@ -1215,7 +1273,7 @@
     <button class="btn primary small" id="load-error-reload">Reload</button>
   </p>
   <script>
-    window.APP_VERSION = '5.5';
+    window.APP_VERSION = '5.6';
     // If the app hasn't started after a few seconds, offer a fresh reload.
     setTimeout(function () {
       if (window.appReady) return;
@@ -1226,6 +1284,6 @@
       };
     }, 4000);
   </script>
-  <script type="module" src="js/app.js?v=5.5"></script>
+  <script type="module" src="js/app.js?v=5.6"></script>
 </body>
 </html>

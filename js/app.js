@@ -1,27 +1,28 @@
 // UI controller: navigation, the long-tone exercise, results, and the tuner.
 
-import { RECORDERS, recorderNotes, writtenMidi, detectionRange } from './recorders.js?v=5.5';
-import { noteInfo, midiToFreq, freqToMidi, describeInterval } from './music.js?v=5.5';
-import { PitchListener, playReferenceTone } from './audio.js?v=5.5';
-import { PitchSmoother } from './pitch.js?v=5.5';
-import { LongToneSession, IN_TUNE_CENTS } from './longtone.js?v=5.5';
-import { staffSvg } from './staff.js?v=5.5';
-import { drawPitchChart } from './chart.js?v=5.5';
-import { loadState, saveState, recordAttempt, noteHistory } from './storage.js?v=5.5';
-import { initRhythmView } from './rhythm-view.js?v=5.5';
-import { initEndlessView } from './endless-view.js?v=5.5';
-import { initCalibration } from './calibration.js?v=5.5';
-import { initChordsView } from './chords-view.js?v=5.5';
-import { TapListener } from './tap-input.js?v=5.5';
-import { initGameView } from './game/game.js?v=5.5';
-import { initEarView } from './ear-view.js?v=5.5';
-import { initDanceView } from './dance-view.js?v=5.5';
-import { initLearnView } from './learn-view.js?v=5.5';
-import { initMemoryView } from './memory-view.js?v=5.5';
-import { initChordEarView } from './chord-ear-view.js?v=5.5';
-import { initDrillView } from './drill-view.js?v=5.5';
-import { initPianoView } from './piano-view.js?v=5.5';
-import { initTuneView } from './tune-view.js?v=5.5';
+import { RECORDERS, recorderNotes, writtenMidi, detectionRange } from './recorders.js?v=5.6';
+import { noteInfo, midiToFreq, freqToMidi, describeInterval } from './music.js?v=5.6';
+import { PitchListener, playReferenceTone } from './audio.js?v=5.6';
+import { PitchSmoother } from './pitch.js?v=5.6';
+import { LongToneSession, IN_TUNE_CENTS } from './longtone.js?v=5.6';
+import { staffSvg } from './staff.js?v=5.6';
+import { drawPitchChart } from './chart.js?v=5.6';
+import { loadState, saveState, recordAttempt, noteHistory } from './storage.js?v=5.6';
+import { initRhythmView } from './rhythm-view.js?v=5.6';
+import { initEndlessView } from './endless-view.js?v=5.6';
+import { initCalibration } from './calibration.js?v=5.6';
+import { initChordsView } from './chords-view.js?v=5.6';
+import { TapListener } from './tap-input.js?v=5.6';
+import { initGameView } from './game/game.js?v=5.6';
+import { initEarView } from './ear-view.js?v=5.6';
+import { initDanceView } from './dance-view.js?v=5.6';
+import { initLearnView } from './learn-view.js?v=5.6';
+import { initMemoryView } from './memory-view.js?v=5.6';
+import { initChordLoopView } from './chord-loop-view.js?v=5.6';
+import { initChordEarView } from './chord-ear-view.js?v=5.6';
+import { initDrillView } from './drill-view.js?v=5.6';
+import { initPianoView } from './piano-view.js?v=5.6';
+import { initTuneView } from './tune-view.js?v=5.6';
 
 const $ = (id) => document.getElementById(id);
 const state = loadState();
@@ -37,7 +38,7 @@ const pitchToMidi = (freq) => freqToMidi(freq, state.a4);
 
 // ---------------------------------------------------------------- navigation
 
-const PARENT = { home: null, pick: 'home', run: 'pick', results: 'pick', tuner: 'home', rhythm: 'home', chords: 'pianohome', game: 'home', ear: 'home', dance: 'home', learn: 'home', tunes: 'home', pianohome: 'home', piano: 'pianohome', drill: 'pianohome', chordear: 'pianohome' };
+const PARENT = { home: null, pick: 'home', run: 'pick', results: 'pick', tuner: 'home', rhythm: 'home', chords: 'pianohome', game: 'home', ear: 'home', dance: 'home', learn: 'home', tunes: 'home', pianohome: 'home', piano: 'pianohome', drill: 'pianohome', chordear: 'pianohome', loops: 'pianohome' };
 let currentView = 'home';
 
 function show(view) {
@@ -52,6 +53,7 @@ function show(view) {
   if (currentView === 'piano') pianoView.leave();
   if (currentView === 'drill') drillView.leave();
   if (currentView === 'chordear') chordEarView.leave();
+  if (currentView === 'loops') chordLoopView.leave();
   if (currentView === 'rhythm') {
     rhythmView.leave();
     endlessView.leave();
@@ -74,6 +76,7 @@ function show(view) {
   if (view === 'piano') pianoView.enter();
   if (view === 'drill') drillView.enter();
   if (view === 'chordear') chordEarView.enter();
+  if (view === 'loops') chordLoopView.enter();
 }
 
 $('back-btn').addEventListener('click', () => show(PARENT[currentView] || 'home'));
@@ -591,6 +594,7 @@ const calibration = initCalibration({
 });
 
 const pianoView = initPianoView({ $, state, save: () => saveState(state), requestWakeLock, releaseWakeLock });
+const chordLoopView = initChordLoopView({ $, state, save: () => saveState(state), requestWakeLock, releaseWakeLock });
 const chordEarView = initChordEarView({ $, state, save: () => saveState(state) });
 const drillView = initDrillView({ $, state, save: () => saveState(state), requestWakeLock, releaseWakeLock });
 const chordsView = initChordsView({ $, state, save: () => saveState(state) });

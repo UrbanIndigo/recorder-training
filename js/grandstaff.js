@@ -2,8 +2,8 @@
 // joined by a brace), with notes that sound together lined up. Spaced like
 // printed music.
 
-import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=5.5';
-import { BEATS, beamGroups, signsFor } from './piano.js?v=5.5';
+import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=5.6';
+import { BEATS, beamGroups, signsFor } from './piano.js?v=5.6';
 
 const TOP = 34; // above the treble staff
 const BETWEEN = 62; // from the treble staff to the bass staff

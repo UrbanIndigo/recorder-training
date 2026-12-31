@@ -118,6 +118,16 @@ Never-ending music for two hands on a grand staff, made up as you go. The app ca
 - **Sound:** click only, or have the app play either hand or both with you.
 - **Hands stay put (classical):** both hands keep to five notes (the right can use an octave), in C, G, F, D or B♭ major, and the hands agree on the main beats. It tells you where to put your thumb and little finger. Note names are optional.
 
+### Piano Training — Progression Loops
+
+A chord progression goes round to a click, with the bar you're in shaded, then moves to another key after a bar to get ready. It carries on until you stop.
+
+- **Progressions:** pop and rock (1 5 6m 4 and friends, Pachelbel's Canon), 12-bar and jazz blues, 2–5–1s, turnarounds, and the opening chords of Autumn Leaves, Fly Me to the Moon, Take the A Train and Blue Bossa.
+- **Keys:** stay in one, or change after 1, 2, 4 or 8 times round: round the circle of fourths, up a semitone or tone, at random, or only keys you haven't ticked.
+- **From memory:** show names, names the first time only, numbers only, or nothing. **Peek** shows them for that time round.
+- **Sound:** click, the chords the first time, bass notes, or chords all the way. The keyboard shows the right hand in the inversion nearest the chord before.
+- **Keys I know it in:** tick off all 12 for each progression.
+
 ### Piano Training — Hear the Chords
 
 Learn each chord change by how it feels, so you can work out the chords of a song in your head. Chords are counted from home, so C → Am and D → Bm are the same move (1 → 6m).
@@ -268,6 +278,7 @@ Code layout (`js/`):
 - `learn-view.js`: the Learn screen
 - `memory.js`, `memory-view.js`: Rhythm Memory: moving up and down, and the screen
 - `piano.js`, `grandstaff.js`, `piano-view.js`: Piano Sheet Music: the two-handed music and its levels, drawing the grand staff, and the screen
+- `chord-loop.js`, `chord-loop-view.js`: Progression Loops: progressions in any key, voicings, key order, and the screen
 - `chord-ear.js`, `chord-ear-view.js`: Hear the Chords: moves between chords, voicing, marking, and the screen
 - `chord-drill.js`, `drill-view.js`: Chord Drill: choosing chords and the hard list, and the screen
 - `piano-sound.js`: a piano-like tone
