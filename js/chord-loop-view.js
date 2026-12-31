@@ -2,12 +2,12 @@
 // another key, for as long as you like. Names can be hidden so it's played
 // from memory.
 
-import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, beatForLoop, newLoop } from './chord-loop.js?v=5.8';
-import { keyboardSvg } from './keyboard.js?v=5.8';
-import { createPlaybackContext } from './audio.js?v=5.8';
-import { schedulePiano } from './piano-sound.js?v=5.8';
-import { BEATS_FOR, scheduleDrums } from './drums.js?v=5.8';
-import { scheduleBarClicks } from './rhythm-play.js?v=5.8';
+import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, beatForLoop, newLoop } from './chord-loop.js?v=5.9';
+import { keyboardSvg } from './keyboard.js?v=5.9';
+import { createPlaybackContext } from './audio.js?v=5.9';
+import { schedulePiano } from './piano-sound.js?v=5.9';
+import { BEATS_FOR, scheduleDrums } from './drums.js?v=5.9';
+import { scheduleBarClicks } from './rhythm-play.js?v=5.9';
 
 const METER = { bpb: 4, click: 1 };
 

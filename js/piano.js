@@ -3,8 +3,8 @@
 // something different, so its levels are ordered by how independent it
 // has to be. No DOM code, so it can be unit tested.
 
-import { KEYS } from './tune.js?v=5.8';
-import { diatonicStep } from './music.js?v=5.8';
+import { KEYS } from './tune.js?v=5.9';
+import { diatonicStep } from './music.js?v=5.9';
 
 export const SECTION_BARS = 4;
 export const BEATS = 4;
@@ -16,9 +16,11 @@ export const RIGHT_LEVELS = [
   { id: 3, name: 'Quarter rests', bars: [[1, 1, 1, -1], [2, 1, -1], [1, -1, 1, 1], [1, 1, 2], [1, -1, 2]] },
   { id: 4, name: 'Eighth notes', bars: [[0.5, 0.5, 1, 0.5, 0.5, 1], [1, 0.5, 0.5, 1, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5, 1, 1], [1, 1, 0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 1, 1, 1]] },
   { id: 5, name: 'Dotted rhythms', bars: [[1.5, 0.5, 1, 1], [1.5, 0.5, 1.5, 0.5], [1.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 1, 1.5, 0.5], [0.5, 0.5, 0.5, 0.5, 1.5, 0.5]] },
-  { id: 6, name: 'Sixteenths and syncopation', bars: [[0.5, 1, 0.5, 0.5, 1, 0.5], [0.5, 1, 0.5, 0.5, 0.5, 1], [0.25, 0.25, 0.25, 0.25, 1, 0.5, 0.5, 1], [0.5, 0.25, 0.25, 1, 0.5, 0.25, 0.25, 1], [1, 0.5, 0.25, 0.25, 0.5, 0.5, 1], [0.5, 0.25, 0.25, 0.5, 0.5, 1, 1]] },
+  { id: 6, name: 'Sixteenths and syncopation', bars: [[0.5, 1, 0.5, 0.5, 1, 0.5], [0.5, 1, 0.5, 0.5, 0.5, 1], [0.25, 0.25, 0.25, 0.25, 1, 0.5, 0.5, 1], [0.5, 0.25, 0.25, 1, 0.5, 0.25, 0.25, 1],
+    // 1-e-a and 1-e-and
+    [0.25, 0.5, 0.25, 1, 0.25, 0.5, 0.25, 1], [0.25, 0.25, 0.5, 1, 0.25, 0.25, 0.5, 1], [1, 0.25, 0.5, 0.25, 0.5, 0.5, 1], [0.25, 0.25, 0.5, 0.5, 0.5, 0.25, 0.5, 0.25, 1], [0.5, 0.25, 0.25, 0.25, 0.25, 0.5, 1, 1], [1, 0.25, 0.25, 0.5, 1, 0.25, 0.5, 0.25]] },
   // From here bars are put together beat by beat: see busyBar.
-  { id: 7, name: '1-and-a', bars: [] },
+  { id: 7, name: 'Mixed sixteenths (1-and-a, 1-e-a, 1-e-and)', bars: [] },
   { id: 8, name: 'Non-stop sixteenths', bars: [] },
 ];
 
@@ -32,7 +34,7 @@ export const LEFT_LEVELS = [
   { id: 5, name: 'Steady quarter notes', tip: 'The left is your metronome: a note on every beat, whatever the right does.' },
   { id: 6, name: 'Broken chords in eighths', tip: 'Get the left going on its own until you can stop thinking about it, then add the right.' },
   { id: 7, name: 'Its own tune', tip: 'Two tunes at once. Go slowly, and work out where the hands meet.' },
-  { id: 8, name: 'Its own tune, with 1-and-a', tip: 'Say "one and-a, two and-a" out loud, and notice which hand has the quick notes.' },
+  { id: 8, name: 'Its own tune, with sixteenths', tip: 'Count "one-e-and-a" out loud, and notice which hand has the quick notes.' },
 ];
 
 /**
@@ -154,22 +156,25 @@ function layOut(lengths) {
   });
 }
 
-// Ways to fill one beat, by how often each comes up. The first is "1-and-a".
-const AND_A = [0.5, 0.25, 0.25];
+// Ways to fill one beat, by how often each comes up.
+const AND_A = [0.5, 0.25, 0.25]; // 1-and-a
+const E_A = [0.25, 0.5, 0.25]; // 1-e-a
+const E_AND = [0.25, 0.25, 0.5]; // 1-e-and
 const BUSY_BEATS = {
-  7: [[AND_A, 5], [[0.5, 0.5], 2], [[1], 2], [[0.25, 0.25, 0.5], 1], [[0.25, 0.25, 0.25, 0.25], 1]],
-  8: [[[0.25, 0.25, 0.25, 0.25], 5], [AND_A, 3], [[0.25, 0.25, 0.5], 2]],
-  left: [[AND_A, 3], [[0.5, 0.5], 4], [[1], 3]],
+  7: [[AND_A, 4], [E_A, 3], [E_AND, 3], [[0.5, 0.5], 2], [[1], 2], [[0.25, 0.25, 0.25, 0.25], 1]],
+  8: [[[0.25, 0.25, 0.25, 0.25], 5], [AND_A, 2], [E_A, 2], [E_AND, 2]],
+  left: [[AND_A, 2], [E_A, 1], [E_AND, 1], [[0.5, 0.5], 4], [[1], 3]],
 };
 
-/** A full bar built beat by beat, with at least `least` beats of 1-and-a. */
+/** A full bar built beat by beat, with sixteenths in at least `least` of its beats. */
 function busyBar(cells, least, random) {
   const total = cells.reduce((s, [, w]) => s + w, 0);
   const beats = Array.from({ length: BEATS }, () => {
     let r = random() * total;
     return (cells.find(([, w]) => (r -= w) < 0) || cells[0])[0];
   });
-  while (beats.filter((b) => b === AND_A).length < least) beats[Math.floor(random() * BEATS)] = AND_A;
+  const plain = () => beats.flatMap((b, i) => (b.includes(0.25) ? [] : [i]));
+  while (BEATS - plain().length < least) beats[pick(plain(), random)] = pick([AND_A, E_A, E_AND], random);
   return beats.flat();
 }
 
@@ -285,7 +290,7 @@ export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five',
   const chords = style.form ? style.form[index % style.form.length] : pick(style.progressions, random);
   const following = style.form ? style.form[(index + 1) % style.form.length][0] : 0;
   const bars = chords.map((chord, b) => {
-    const rhythm = () => layOut(right >= 7 ? busyBar(BUSY_BEATS[right], right === 7 ? 2 : 1, random) : pick(random() < (right > 3 ? 0.85 : 0.7) ? own : easier, random));
+    const rhythm = () => layOut(right >= 7 ? busyBar(BUSY_BEATS[right], 3, random) : pick(random() < (right === 6 ? 0.95 : right > 3 ? 0.85 : 0.7) ? own : easier, random));
     const symbol = style === STYLES.classical ? '' : chordSymbol(style, chord, rHome);
     if (left === 1) {
       // One hand plays the bar, the other the next.

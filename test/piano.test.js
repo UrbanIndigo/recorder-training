@@ -117,14 +117,14 @@ test('the left hand never climbs into the right hand\'s notes', () => {
   }
 });
 
-test('the busy levels are full, with 1-and-a in both hands and no repeated quick notes', () => {
+test('the busy levels are full, with sixteenths in both hands and no repeated quick notes', () => {
   const count = (bar) => bar.filter((e) => !e.rest).length;
-  const andA = (bar) => bar.filter((e, i) => e.beat % 1 === 0 && e.beats === 0.5 && bar[i + 1].beats === 0.25 && bar[i + 2]?.beats === 0.25).length;
+  const quick = (bar) => new Set(bar.filter((e) => e.beats === 0.25).map((e) => Math.floor(e.beat))).size; // beats with sixteenths
   for (const style of Object.keys(STYLES)) for (let i = 0; i < 40; i++) {
     const s = pianoSection({ style, index: i, right: 7, left: 8, random: seeded(i * 7 + 1) });
     assert.equal(s.swing, false);
     for (const b of s.bars) {
-      assert.ok(andA(b.right) >= 2 && andA(b.left) >= 1);
+      assert.ok(quick(b.right) >= 3 && quick(b.left) >= 1);
       assert.ok(count(b.right) >= 8 && count(b.left) >= 6);
       for (const hand of [b.right, b.left]) hand.forEach((e, k) => k && hand[k - 1].beats === 0.25 && assert.notEqual(e.notes[0].step, hand[k - 1].notes[0].step));
     }
@@ -137,4 +137,19 @@ test('a beat with sixteenths has its own beam', () => {
   const at = (lengths) => { let beat = 0; return lengths.map((beats) => { const e = { beat, beats }; beat += beats; return e; }); };
   assert.deepEqual(beamGroups(at([0.5, 0.5, 0.5, 0.25, 0.25, 2])), [[0, 1], [2, 3, 4]]);
   assert.deepEqual(beamGroups(at([0.5, 0.5, 0.5, 0.5, 2])), [[0, 1, 2, 3]]);
+});
+
+test('1-and-a, 1-e-a and 1-e-and all turn up often from level 6', () => {
+  const shapes = { '0.5 0.25 0.25': 0, '0.25 0.5 0.25': 0, '0.25 0.25 0.5': 0 };
+  const tally = (level, hand) => {
+    const n = { ...shapes };
+    for (let i = 0; i < 100; i++) for (const b of pianoSection({ style: 'classical', right: hand === 'right' ? level : 3, left: hand === 'left' ? level : 5, random: seeded(i * 11 + level) }).bars) {
+      const found = new Set([0, 1, 2, 3].map((k) => b[hand].filter((e) => Math.floor(e.beat) === k && !e.rest).map((e) => e.beats).join(' ')));
+      for (const k of Object.keys(n)) if (found.has(k)) n[k]++;
+    }
+    return n; // bars out of 400 with each
+  };
+  for (const [level, hand, least] of [[6, 'right', 60], [7, 'right', 160], [8, 'right', 120], [8, 'left', 80]]) {
+    for (const [shape, n] of Object.entries(tally(level, hand))) assert.ok(n >= least, `${hand} ${level}: ${shape} in ${n}`);
+  }
 });

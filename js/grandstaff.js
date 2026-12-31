@@ -2,8 +2,8 @@
 // joined by a brace), with notes that sound together lined up. Spaced like
 // printed music.
 
-import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=5.8';
-import { BEATS, beamGroups, signsFor } from './piano.js?v=5.8';
+import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=5.9';
+import { BEATS, beamGroups, signsFor } from './piano.js?v=5.9';
 
 const TOP = 34; // above the treble staff
 const BETWEEN = 62; // from the treble staff to the bass staff
@@ -174,6 +174,12 @@ export class GrandStaff {
     beam(sx(a), sx(z), 0);
     // Second beam between neighbouring sixteenths.
     for (let i = 1; i < notes.length; i++) if (beamCount(notes[i].e.beats) > 1 && beamCount(notes[i - 1].e.beats) > 1) beam(sx(notes[i - 1]), sx(notes[i]), 1);
+    // A sixteenth with none beside it (1-e-a) gets half a beam, pointing into the group.
+    notes.forEach((n, i) => {
+      if (beamCount(n.e.beats) < 2 || [notes[i - 1], notes[i + 1]].some((m) => m && beamCount(m.e.beats) > 1)) return;
+      if (i) beam(sx(n) - 8, sx(n), 1);
+      else beam(sx(n), sx(n) + 8, 1);
+    });
     return `<g class="beam-group">${p.join('')}</g>`;
   }
 }
