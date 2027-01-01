@@ -2,11 +2,11 @@
 // hear the piano, so you play along, and press "That was hard" to save a
 // chord for more practice.
 
-import { SPEEDS, SPEED_UP_EVERY, DRILL_GROUPS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=5.9';
-import { CHORD_TYPES, voicing } from './chords.js?v=5.9';
-import { keyboardSvg } from './keyboard.js?v=5.9';
-import { createPlaybackContext } from './audio.js?v=5.9';
-import { schedulePiano } from './piano-sound.js?v=5.9';
+import { SPEEDS, SPEED_UP_EVERY, DRILL_GROUPS, SEVENTH_CHOICES, INVERSION_CHOICES, newDrill, nextDrillChord, markHard, markFine, hardChords, chordKey, chordAbout } from './chord-drill.js?v=6.0';
+import { CHORD_TYPES, voicing } from './chords.js?v=6.0';
+import { keyboardSvg } from './keyboard.js?v=6.0';
+import { createPlaybackContext } from './audio.js?v=6.0';
+import { schedulePiano } from './piano-sound.js?v=6.0';
 
 const GRACE = 700; // ms into a chord when "hard" still means the one before
 
@@ -152,9 +152,9 @@ export function initDrillView(d) {
     run.shown = false;
     run.flagged = false;
     const c = run.chord;
-    $('dr-name').textContent = c.name;
-    $('dr-inversion').textContent = c.inversionName;
-    $('dr-symbol').textContent = c.symbol;
+    // As a chord chart has it (C/G); the long name comes with the answer.
+    $('dr-name').textContent = c.symbol;
+    $('dr-full').textContent = `${c.name}, ${c.inversionName}`;
     $('dr-about').textContent = chordAbout(c);
     $('dr-tag').hidden = !c.hard;
     $('dr-keys').innerHTML = keys(c);
@@ -198,7 +198,7 @@ export function initDrillView(d) {
     }
     run.streak = 0;
     d.save();
-    note(`Saved ${chord.symbol} (${chord.inversionName}): it'll come up more often.`);
+    note(`Saved ${chord.symbol}: it'll come up more often.`);
     renderHard();
   }
 

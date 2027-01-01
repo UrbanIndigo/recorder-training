@@ -3,8 +3,8 @@
 // something different, so its levels are ordered by how independent it
 // has to be. No DOM code, so it can be unit tested.
 
-import { KEYS } from './tune.js?v=5.9';
-import { diatonicStep } from './music.js?v=5.9';
+import { KEYS } from './tune.js?v=6.0';
+import { diatonicStep } from './music.js?v=6.0';
 
 export const SECTION_BARS = 4;
 export const BEATS = 4;

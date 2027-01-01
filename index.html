@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1f6f5c">
   <title>Recorder Trainer</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B5%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="css/styles.css?v=5.9">
+  <link rel="stylesheet" href="css/styles.css?v=6.0">
 </head>
 <body>
   <header class="topbar">
@@ -86,7 +86,7 @@
           <small>Turn it up if your playing isn't picked up, down if background noise is. The Mic bar shows the level: it turns green when it hears you, and the line marks the cut-off.</small>
         </div>
       </details>
-      <p class="hint version">Version 5.9</p>
+      <p class="hint version">Version 6.0</p>
     </section>
 
     <!-- Long tone: choose note -->
@@ -1112,12 +1112,11 @@
       <div class="ch-prompt dr-card" id="dr-card" hidden>
         <div class="ch-tag" id="dr-tag" hidden>One of your hard ones</div>
         <div class="ch-name" id="dr-name"></div>
-        <div class="ch-inversion" id="dr-inversion"></div>
-        <div class="ch-symbol" id="dr-symbol"></div>
         <div class="dr-timebar"><div id="dr-time"></div></div>
         <div class="dr-answer" id="dr-answer">
           <div id="dr-keys"></div>
           <p class="ch-notes" id="dr-notes"></p>
+          <p class="ch-bass" id="dr-full"></p>
           <p class="ch-bass" id="dr-about"></p>
         </div>
       </div>
@@ -1280,7 +1279,7 @@
     <button class="btn primary small" id="load-error-reload">Reload</button>
   </p>
   <script>
-    window.APP_VERSION = '5.9';
+    window.APP_VERSION = '6.0';
     // If the app hasn't started after a few seconds, offer a fresh reload.
     setTimeout(function () {
       if (window.appReady) return;
@@ -1291,6 +1290,6 @@
       };
     }, 4000);
   </script>
-  <script type="module" src="js/app.js?v=5.9"></script>
+  <script type="module" src="js/app.js?v=6.0"></script>
 </body>
 </html>

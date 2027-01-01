@@ -1,6 +1,6 @@
 // A simple piano-like tone, for playing chords and piano music.
 
-import { midiToFreq } from './music.js?v=5.9';
+import { midiToFreq } from './music.js?v=6.0';
 
 const PARTIALS = [[1, 1], [2, 0.4], [3, 0.15], [4, 0.08]];
 

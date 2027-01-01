@@ -853,3 +853,5 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 @media (max-width: 480px) { .cl-grid { gap: 5px; } .cl-chord b { font-size: 1rem; } .cl-chord:not(:only-child) b { font-size: 0.72rem; } }
 
 .dr-card.paused .dr-timebar { opacity: 0.4; }
+
+.dr-card .ch-name { font-size: 3rem; }

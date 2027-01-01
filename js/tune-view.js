@@ -3,14 +3,14 @@
 // fingering if you want it); "In time" gives a count-in and marks both
 // the rhythm and the notes.
 
-import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, resultMarks, playedBeats } from './rhythm.js?v=5.9';
-import { RhythmSheet } from './notation.js?v=5.9';
-import { scheduleBarClicks, clicksPerBar, clickIndex, playDemo } from './rhythm-play.js?v=5.9';
-import { writtenMidi } from './recorders.js?v=5.9';
-import { noteInfo } from './music.js?v=5.9';
-import { fingeringFor } from './ear.js?v=5.9';
-import { fingeringSvg } from './ear-view.js?v=5.9';
-import { KEYS, RANGES, generateTune, followTargets, Follower, matchedA4, consistentOffset } from './tune.js?v=5.9';
+import { LEVELS, OnsetTracker, meterOf, scoreRhythm, barVerdicts, resultMarks, playedBeats } from './rhythm.js?v=6.0';
+import { RhythmSheet } from './notation.js?v=6.0';
+import { scheduleBarClicks, clicksPerBar, clickIndex, playDemo } from './rhythm-play.js?v=6.0';
+import { writtenMidi } from './recorders.js?v=6.0';
+import { noteInfo } from './music.js?v=6.0';
+import { fingeringFor } from './ear.js?v=6.0';
+import { fingeringSvg } from './ear-view.js?v=6.0';
+import { KEYS, RANGES, generateTune, followTargets, Follower, matchedA4, consistentOffset } from './tune.js?v=6.0';
 
 const BAR_CHOICES = [2, 4, 8];
 

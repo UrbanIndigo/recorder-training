@@ -1,9 +1,9 @@
 // Plays a rhythm exercise (count-in, clicks and notes) so the player can
 // hear how it should go.
 
-import { scheduleClick, scheduleTone, createPlaybackContext } from './audio.js?v=5.9';
-import { midiToFreq } from './music.js?v=5.9';
-import { soundingNotes, meterOf } from './rhythm.js?v=5.9';
+import { scheduleClick, scheduleTone, createPlaybackContext } from './audio.js?v=6.0';
+import { midiToFreq } from './music.js?v=6.0';
+import { soundingNotes, meterOf } from './rhythm.js?v=6.0';
 
 /**
  * @param {object} exercise

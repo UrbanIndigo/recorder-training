@@ -6,11 +6,11 @@ import {
   ORDER, LEVELS, levelSet, degreeLabel, degreeLongName, KEYS, keyByName, tonicFor, degreeMidi, pickKey,
   newProgress, recordAnswer, degreeStats, weakest, pickDegree, streak, makeMelody, melodyLength, compareMelody,
   SONGS, INTERVAL_SONGS, fingeringFor, hintFor, judgeSung, steadyPitch,
-} from './ear.js?v=5.9';
-import { freqToMidi } from './music.js?v=5.9';
-import { EarAudio } from './ear-audio.js?v=5.9';
-import { noteInfo } from './music.js?v=5.9';
-import { writtenMidi } from './recorders.js?v=5.9';
+} from './ear.js?v=6.0';
+import { freqToMidi } from './music.js?v=6.0';
+import { EarAudio } from './ear-audio.js?v=6.0';
+import { noteInfo } from './music.js?v=6.0';
+import { writtenMidi } from './recorders.js?v=6.0';
 
 const DEFAULT_SETTINGS = {
   tab: 'recognise',

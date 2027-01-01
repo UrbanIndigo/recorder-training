@@ -2,14 +2,14 @@
 // a piano, so nothing is marked: it keeps the beat, scrolls the music, and
 // you say when it's too hard or too easy.
 
-import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=5.9';
-import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=5.9';
-import { KEYS } from './tune.js?v=5.9';
-import { noteInfo } from './music.js?v=5.9';
-import { createPlaybackContext } from './audio.js?v=5.9';
-import { schedulePiano } from './piano-sound.js?v=5.9';
-import { scheduleDrums, beatForPiano } from './drums.js?v=5.9';
-import { scheduleBarClicks } from './rhythm-play.js?v=5.9';
+import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=6.0';
+import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=6.0';
+import { KEYS } from './tune.js?v=6.0';
+import { noteInfo } from './music.js?v=6.0';
+import { createPlaybackContext } from './audio.js?v=6.0';
+import { schedulePiano } from './piano-sound.js?v=6.0';
+import { scheduleDrums, beatForPiano } from './drums.js?v=6.0';
+import { scheduleBarClicks } from './rhythm-play.js?v=6.0';
 
 const AHEAD = 3; // sections kept written out beyond the current one
 const HARDER_EVERY = 4; // sections before "get harder as I go" steps up
