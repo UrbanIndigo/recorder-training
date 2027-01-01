@@ -1,9 +1,9 @@
 // Hear the Chords: try moves side by side, guess the ones you hear, and
 // imagine one before you hear it.
 
-import { EAR_KEYS, EAR_LEVELS, DEGREES, chordIn, voiceChords, newEar, nextProgression, nextKey, shortest, markAnswer, learn, remember, movesTable, songFor } from './chord-ear.js?v=6.0';
-import { createPlaybackContext } from './audio.js?v=6.0';
-import { schedulePiano } from './piano-sound.js?v=6.0';
+import { EAR_KEYS, EAR_LEVELS, DEGREES, chordIn, voiceChords, newEar, nextProgression, nextKey, shortest, markAnswer, learn, remember, movesTable, songFor } from './chord-ear.js?v=6.1';
+import { createPlaybackContext } from './audio.js?v=6.1';
+import { schedulePiano } from './piano-sound.js?v=6.1';
 
 const CHORD_SECONDS = 1.2;
 const MODES = { compare: 'Side by side', guess: 'Guess', imagine: 'Imagine it' };

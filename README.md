@@ -122,10 +122,10 @@ Never-ending music for two hands on a grand staff, made up as you go. The app ca
 
 A chord progression goes round to a click, with the bar you're in shaded, then moves to another key after a bar to get ready. It carries on until you stop.
 
-- **Progressions:** pop and rock (1 5 6m 4 and friends, Pachelbel's Canon), 12-bar and jazz blues, 2–5–1s, turnarounds, and the opening chords of Autumn Leaves, Fly Me to the Moon, Take the A Train and Blue Bossa.
+- **Progressions:** Piano Man (in 3/4, with its walking bass as slash chords), pop and rock (1 5 6m 4 and friends, Pachelbel's Canon), 12-bar and jazz blues, 2–5–1s, turnarounds, and the opening chords of Autumn Leaves, Fly Me to the Moon, Take the A Train and Blue Bossa.
 - **Keys:** stay in one, or change after 1, 2, 4 or 8 times round: round the circle of fourths, up a semitone or tone, at random, or only keys you haven't ticked.
 - **From memory:** show names, names the first time only, numbers only, or nothing. **Peek** shows them for that time round.
-- **Drums:** pop, straight sixteenths, blues shuffle, jazz swing or bossa nova, picked to match the progression unless you choose, with a small fill before it goes round again. Or a plain click.
+- **Drums:** pop, straight sixteenths, blues shuffle, jazz swing, bossa nova or (for songs in 3/4) a waltz, picked to match the progression unless you choose, with a small fill before it goes round again. Or a plain click.
 - **Sound:** just the beat, the chords the first time, bass notes, or chords all the way. The keyboard shows the right hand in the inversion nearest the chord before.
 - **Keys I know it in:** tick off all 12 for each progression.
 

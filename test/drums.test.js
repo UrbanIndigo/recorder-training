@@ -7,7 +7,7 @@ import { swung } from '../js/piano.js';
 test('beats fit in the bar, mark beat 1, and never double a drum', () => {
   for (const style of Object.keys(BEATS_FOR)) for (const index of [0, 1]) for (const last of [false, true]) {
     const bar = drumBar(style, index, last);
-    assert.ok(bar.every(([at, , loud]) => at >= 0 && at < 4 && loud > 0 && loud <= 1), style);
+    assert.ok(bar.every(([at, , loud]) => at >= 0 && at < (BEATS_FOR[style].meter || 4) && loud > 0 && loud <= 1), style);
     assert.ok(bar.some(([at]) => at === 0));
     assert.equal(new Set(bar.map(([at, drum]) => `${at}${drum}`)).size, bar.length, `${style} ${last}`);
   }
@@ -25,5 +25,5 @@ test('each style gets its own beat, straight when the music is straight', () => 
   assert.equal(beatForPiano('blues', true), 'shuffle');
   assert.equal(beatForPiano('jazz', false), 'sixteens');
   assert.equal(beatForPiano('bossa', false), 'bossa');
-  for (const p of PROGRESSIONS) assert.ok(BEATS_FOR[beatForLoop(p)]);
+  for (const p of PROGRESSIONS) assert.equal(BEATS_FOR[beatForLoop(p)].meter || 4, p.meter || 4);
 });

@@ -2,14 +2,13 @@
 // another key, for as long as you like. Names can be hidden so it's played
 // from memory.
 
-import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, beatForLoop, newLoop } from './chord-loop.js?v=6.0';
-import { keyboardSvg } from './keyboard.js?v=6.0';
-import { createPlaybackContext } from './audio.js?v=6.0';
-import { schedulePiano } from './piano-sound.js?v=6.0';
-import { BEATS_FOR, scheduleDrums } from './drums.js?v=6.0';
-import { scheduleBarClicks } from './rhythm-play.js?v=6.0';
+import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, beatForLoop, meterOf, newLoop } from './chord-loop.js?v=6.1';
+import { keyboardSvg } from './keyboard.js?v=6.1';
+import { createPlaybackContext } from './audio.js?v=6.1';
+import { schedulePiano } from './piano-sound.js?v=6.1';
+import { BEATS_FOR, scheduleDrums } from './drums.js?v=6.1';
+import { scheduleBarClicks } from './rhythm-play.js?v=6.1';
 
-const METER = { bpb: 4, click: 1 };
 
 export function initChordLoopView(d) {
   const { $, state } = d;
@@ -31,7 +30,7 @@ export function initChordLoopView(d) {
   for (const [v, label] of KEY_ORDERS) $('cl-order').add(new Option(label, v));
   for (const [v, label] of SHOW_CHOICES) $('cl-show').add(new Option(label, v));
   $('cl-drums').add(new Option('Match the music', 'auto'));
-  for (const [v, b] of Object.entries(BEATS_FOR)) $('cl-drums').add(new Option(b.name, v));
+  for (const [v, b] of Object.entries(BEATS_FOR)) if (!b.meter) $('cl-drums').add(new Option(b.name, v));
   $('cl-drums').add(new Option('Off (click)', 'off'));
   const setting = (id, key, parse = (v) => v) => $(id).addEventListener('change', (e) => {
     S()[key] = e.target.type === 'checkbox' ? e.target.checked : parse(e.target.value);
@@ -142,11 +141,13 @@ export function initChordLoopView(d) {
     const chords = chordsInKey(p, run.key);
     const voices = voiceLoop(chords);
     const t = run.nextStart;
-    const start = t + (run.fresh ? 4 * beat : 0);
+    const meter = meterOf(p);
+    const METER = { bpb: meter, click: 1 };
+    const start = t + (run.fresh ? meter * beat : 0);
     if (run.fresh) scheduleBarClicks(ctx, METER, t, beat, 1, 1);
     const { drums } = S();
     if (drums === 'off') scheduleBarClicks(ctx, METER, start, beat, barCount(p), 0.6);
-    else scheduleDrums({ ctx, style: drums === 'auto' ? beatForLoop(p) : drums, start, beat, bars: barCount(p) });
+    else scheduleDrums({ ctx, style: drums === 'auto' || meter !== 4 ? beatForLoop(p) : drums, start, beat, bars: barCount(p) });
     const { sound } = S();
     if (sound === 'both' || sound === 'bass' || (sound === 'first' && run.round === 0)) {
       chords.forEach((c, i) => {
@@ -157,7 +158,7 @@ export function initChordLoopView(d) {
       });
     }
     run.segments.push({ key: run.key, round: run.round, chords, voices, t, start, beat, bars: barCount(p), peek: false });
-    run.nextStart = start + barCount(p) * 4 * beat;
+    run.nextStart = start + barCount(p) * meter * beat;
     run.fresh = false;
     run.round++;
   }
@@ -193,7 +194,7 @@ export function initChordLoopView(d) {
     const pos = (now - seg.start) / seg.beat;
     const counting = pos < 0;
     $('cl-round').textContent = counting ? 'Get ready…' : S().rounds ? `Time ${seg.round + 1} of ${Math.max(S().rounds, seg.round + 1)}` : `Time ${seg.round + 1}`;
-    renderBeats(now < seg.t ? null : Math.floor(counting ? pos + 4 : pos) % 4, counting);
+    renderBeats(now < seg.t ? null : Math.floor(counting ? pos + meterOf(prog()) : pos) % meterOf(prog()), counting);
     const how = shownAs(S().show, seg.round, seg.peek);
     grid(seg.key, how);
     const at = counting ? 0 : seg.chords.findLastIndex((c) => c.beat <= pos + 1e-6);
@@ -216,14 +217,15 @@ export function initChordLoopView(d) {
         const el = document.createElement('div');
         el.className = 'cl-chord';
         el.dataset.i = i;
-        el.innerHTML = '<b></b><span><i></i><sup></sup></span>';
+        el.innerHTML = '<b></b><span><i></i><sup></sup><i></i></span>';
         const big = el.querySelector('b');
         if (how === 'names') big.textContent = c.symbol;
         else if (how === 'hidden') big.textContent = '·';
-        else big.innerHTML = `${c.number}<sup>${c.suffix}</sup>`;
+        else big.innerHTML = `${c.number}<sup>${c.suffix}</sup>${c.over}`;
         if (how === 'names') {
           el.querySelector('i').textContent = c.number;
           el.querySelector('span sup').textContent = c.suffix;
+          el.querySelector('i:last-child').textContent = c.over;
         }
         bar.append(el);
       });
@@ -242,7 +244,7 @@ export function initChordLoopView(d) {
     if (chord === keysFor && chord) return;
     keysFor = chord;
     $('cl-keyboard').innerHTML = chord ? keyboardSvg(seg.voices[at].right.map((midi) => ({ midi, label: chord.tones.find((t) => t.pc === midi % 12).name }))) : keyboardSvg([]);
-    $('cl-hands').textContent = chord ? `${chord.symbol} · left hand plays ${chord.tones[0].name}` : run ? 'Press Peek to see the chords' : 'The keys for each chord show here as it plays';
+    $('cl-hands').textContent = chord ? `${chord.symbol} · left hand plays ${chord.bass.name}` : run ? 'Press Peek to see the chords' : 'The keys for each chord show here as it plays';
   }
 
   function renderKnown(current) {
@@ -262,7 +264,8 @@ export function initChordLoopView(d) {
 
   function renderBeats(current, counting = false) {
     const el = $('cl-beats');
-    if (el.childElementCount !== 4) el.replaceChildren(...[1, 2, 3, 4].map((n) => Object.assign(document.createElement('span'), { textContent: String(n) })));
+    const meter = meterOf(prog());
+    if (el.childElementCount !== meter) el.replaceChildren(...[1, 2, 3, 4].slice(0, meter).map((n) => Object.assign(document.createElement('span'), { textContent: String(n) })));
     [...el.children].forEach((c, i) => {
       c.classList.toggle('on', i === current);
       c.classList.toggle('count', counting && i === current);

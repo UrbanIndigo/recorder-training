@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROGRESSIONS, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, shownAs } from '../js/chord-loop.js';
+import { PROGRESSIONS, progressionById, chordsInKey, barCount, meterOf, voiceLoop, nextLoopKey, shownAs } from '../js/chord-loop.js';
 import { CHORD_TYPES } from '../js/chords.js';
 
 const symbols = (id, pc) => chordsInKey(progressionById(id), pc).map((c) => c.symbol).join(' ');
@@ -25,19 +25,27 @@ test('and are spelled for the key when moved', () => {
 test('every progression in every key: full bars, real chords, playable hands', () => {
   for (const p of PROGRESSIONS) for (let pc = 0; pc < 12; pc++) {
     const chords = chordsInKey(p, pc);
-    assert.equal(chords.reduce((s, c) => s + c.beats, 0), barCount(p) * 4);
+    assert.equal(chords.reduce((s, c) => s + c.beats, 0), barCount(p) * meterOf(p));
     assert.equal(barCount(p) % 4, 0);
     const voices = voiceLoop(chords);
     chords.forEach((c, i) => {
       assert.ok(!/undefined|NaN/.test(c.symbol + c.tones.map((t) => t.name)));
       assert.deepEqual(c.tones.map((t) => (t.pc - c.tones[0].pc + 12) % 12), CHORD_TYPES[c.type].tones.map(([s]) => s % 12));
       const { bass, right } = voices[i];
-      assert.equal(bass % 12, c.tones[0].pc);
+      assert.equal(bass % 12, c.bass.pc);
       assert.deepEqual(new Set(right.map((m) => m % 12)), new Set(c.tones.map((t) => t.pc)));
       assert.ok(right.every((m, k) => !k || m > right[k - 1]) && right.at(-1) - right[0] < 12 && right[0] > bass);
       if (i) assert.ok(Math.abs(right[0] - voices[i - 1].right[0]) <= 7, `${p.id} ${c.symbol}`);
     });
   }
+});
+
+test('Piano Man walks down in the bass, in any key', () => {
+  assert.equal(symbols('pianoman', 0), 'C G/B F/A C/G F C/E D7 G C G/B F/A C/G F G7 C C');
+  assert.equal(symbols('pianoman2', 0), 'Am Am/G D7/F♯ F Am Am/G D7/F♯ G7');
+  assert.equal(symbols('pianoman2', 5), 'Dm Dm/C G7/B B♭ Dm Dm/C G7/B C7');
+  assert.deepEqual(chordsInKey(progressionById('pianoman'), 2).slice(0, 7).map((c) => c.bass.name), ['D', 'C♯', 'B', 'A', 'G', 'F♯', 'E']);
+  assert.equal(chordsInKey(progressionById('pianoman'), 0)[1].beat, 3);
 });
 
 test('key orders', () => {

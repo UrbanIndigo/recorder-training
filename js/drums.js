@@ -1,7 +1,7 @@
 // A small synthesised drum kit, and a beat for each style of music.
 
 /**
- * One bar of 4/4 for each beat: [beat, drum, loudness]. Swung beats have
+ * One bar (of 4/4, unless `meter` says) for each beat: [beat, drum, loudness]. Swung beats have
  * their off-beats two thirds of the way through, like the swung eighths.
  */
 const T = 2 / 3;
@@ -32,6 +32,12 @@ export const BEATS_FOR = {
     bar: [...every([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], 'hat', [0.55, 0.35]), ...every([0, 1.5, 2, 3.5], 'kick', [0.7, 0.45]), ...every([0, 1.5, 3], 'rim', 0.7)],
     bar2: [...every([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5], 'hat', [0.55, 0.35]), ...every([0, 1.5, 2, 3.5], 'kick', [0.7, 0.45]), ...every([1, 2.5], 'rim', 0.7)],
     fill: [],
+  },
+  waltz: {
+    name: 'Waltz',
+    meter: 3,
+    bar: [[0, 'kick', 1], [1, 'snare', 0.4], [2, 'snare', 0.45], ...every([0, 1, 2], 'hat', [0.8, 0.5]), [2.5, 'hat', 0.35]],
+    fill: [[1.5, 'snare', 0.4], [2.5, 'snare', 0.6]],
   },
 };
 
@@ -105,8 +111,9 @@ const DRUMS = {
  * @param {{ctx: AudioContext, style: string, start: number, beat: number, bars: number}} o `beat` in seconds
  */
 export function scheduleDrums({ ctx, style, start, beat, bars }) {
+  const meter = BEATS_FOR[style].meter || 4;
   for (let b = 0; b < bars; b++) {
-    for (const [at, drum, loud] of drumBar(style, b, b === bars - 1)) DRUMS[drum](ctx, start + (b * 4 + at) * beat, loud);
+    for (const [at, drum, loud] of drumBar(style, b, b === bars - 1)) DRUMS[drum](ctx, start + (b * meter + at) * beat, loud);
   }
 }
 

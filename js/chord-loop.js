@@ -1,7 +1,7 @@
 // Progression Loops: chord progressions written as steps of the key, so
 // one progression can be played, and remembered, in all twelve. No DOM code.
 
-import { CHORD_TYPES } from './chords.js?v=6.0';
+import { CHORD_TYPES } from './chords.js?v=6.1';
 
 const LETTERS = 'CDEFGAB';
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
@@ -13,10 +13,14 @@ const MINOR_KEYS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A'
 
 /**
  * One word per bar; "_" puts two chords in a bar. Capitals are major, small
- * letters minor, counted from the home chord of a major scale. `home` is the
+ * letters minor, counted from the home chord of a major scale. After a slash
+ * is the bass note, when it isn't the root. `meter` is beats in a bar (4 if
+ * it isn't given). `home` is the
  * key to start in (0 = C).
  */
 export const PROGRESSIONS = [
+  { id: 'pianoman', group: 'Songs', name: 'Piano Man: verse and chorus (16 bars)', meter: 3, bars: 'I V/VII IV/VI I/V IV I/III II7 V I V/VII IV/VI I/V IV V7 I I', about: 'In 3/4, like a waltz. The secret is the left hand: in C it just walks down, C B A G F E D.' },
+  { id: 'pianoman2', group: 'Songs', name: 'Piano Man: the “la la la” part (8 bars)', meter: 3, bars: 'vi vi/V II7/♯IV IV vi vi/V II7/♯IV V7', about: 'In 3/4. The left hand walks down again, in C: A G F♯ F.' },
   { id: 'three', group: 'Pop and rock', name: '1 4 5 4', bars: 'I IV V IV', about: 'Three-chord rock, as in Wild Thing.' },
   { id: 'axis', group: 'Pop and rock', name: '1 5 6m 4', bars: 'I V vi IV', about: 'The four-chord song: Let It Be, Someone Like You and hundreds more.' },
   { id: 'axis6', group: 'Pop and rock', name: '6m 4 1 5', bars: 'vi IV I V', about: 'The same four chords starting on the minor, as in Zombie.' },
@@ -40,10 +44,10 @@ const TYPES = { '': ['major', 'minor'], 7: ['dom7', 'min7'], maj7: ['maj7', 'min
 
 /** Read one chord such as "♭IIImaj7". */
 function parse(text) {
-  const [, flat, numeral, suffix] = /^(♭?)([IViv]+)(.*)$/.exec(text);
+  const [, sign, numeral, suffix] = /^([♭♯]?)([IViv]+)(.*)$/.exec(text);
   const step = ROMAN.indexOf(numeral.toUpperCase());
   const small = numeral !== numeral.toUpperCase();
-  return { step, semis: (MAJOR[step] - (flat ? 1 : 0) + 12) % 12, type: TYPES[suffix][small ? 1 : 0], number: `${flat}${step + 1}${small && suffix !== 'ø7' && suffix !== '°7' ? 'm' : ''}`, suffix };
+  return { step, semis: (MAJOR[step] + { '♭': -1, '♯': 1, '': 0 }[sign] + 12) % 12, type: TYPES[suffix][small ? 1 : 0], number: `${sign}${step + 1}${small && suffix !== 'ø7' && suffix !== '°7' ? 'm' : ''}`, suffix };
 }
 
 /** A note some letters and semitones above another, spelled for its letter. */
@@ -66,18 +70,25 @@ export function chordsInKey(prog, keyPc) {
   const tonic = LETTERS.indexOf(key[0]);
   return prog.bars.split(' ').flatMap((bar, b) => {
     const chords = bar.split('_');
-    return chords.map((text, i) => {
+    return chords.map((whole, i) => {
+      const [text, under] = whole.split('/');
       const c = parse(text);
+      const u = under && parse(under);
       const root = above(tonic, keyPc, c.step, c.semis);
       const type = CHORD_TYPES[c.type];
-      const beats = 4 / chords.length;
-      return { bar: b, beat: b * 4 + i * beats, beats, type: c.type, number: c.number, suffix: c.suffix, symbol: root.name + type.symbol, tones: type.tones.map(([semis, steps]) => above(root.letter, root.pc, steps, semis)) };
+      const bass = u ? above(tonic, keyPc, u.step, u.semis) : root;
+      const beats = meterOf(prog) / chords.length;
+      return { bar: b, beat: b * meterOf(prog) + i * beats, beats, type: c.type, number: c.number, suffix: c.suffix, over: u ? `/${u.number}` : '', bass, symbol: root.name + type.symbol + (u ? `/${bass.name}` : ''), tones: type.tones.map(([semis, steps]) => above(root.letter, root.pc, steps, semis)) };
     });
   });
 }
 
+/** Beats in a bar. */
+export const meterOf = (prog) => prog.meter || 4;
+
 /** The drum beat that suits a progression. */
 export function beatForLoop(prog) {
+  if (meterOf(prog) === 3) return 'waltz';
   if (prog.id === 'bluebossa') return 'bossa';
   if (prog.id === 'blues') return 'shuffle';
   return prog.group === 'Pop and rock' ? 'pop' : 'swing';
@@ -86,13 +97,13 @@ export function beatForLoop(prog) {
 export const barCount = (prog) => prog.bars.split(' ').length;
 
 /**
- * Hands for each chord: the root for the left, and for the right the
+ * Hands for each chord: the bass note for the left, and for the right the
  * chord in whichever inversion is nearest the one before.
  * @returns {{bass: number, right: number[]}[]}
  */
 export function voiceLoop(chords) {
   let centre = 65;
-  return chords.map(({ tones }) => {
+  return chords.map(({ tones, bass }) => {
     let best = null;
     tones.forEach((_, i) => {
       const order = [...tones.slice(i), ...tones.slice(0, i)];
@@ -106,7 +117,7 @@ export function voiceLoop(chords) {
       }
     });
     centre = best.middle * 0.7 + 65 * 0.3;
-    return { bass: 40 + ((tones[0].pc - 4 + 12) % 12), right: best.notes };
+    return { bass: 40 + ((bass.pc - 4 + 12) % 12), right: best.notes };
   });
 }
 
