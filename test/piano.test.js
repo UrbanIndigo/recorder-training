@@ -126,7 +126,7 @@ test('the busy levels are full, with sixteenths in both hands and no repeated qu
     for (const b of s.bars) {
       assert.ok(quick(b.right) >= 3 && quick(b.left) >= 1);
       assert.ok(count(b.right) >= 7 && count(b.left) >= 5);
-      for (const hand of [b.right, b.left]) hand.forEach((e, k) => k && !e.rest && !hand[k - 1].rest && hand[k - 1].beats === 0.25 && assert.notEqual(e.notes[0].step, hand[k - 1].notes[0].step));
+      for (const hand of [b.right, b.left]) hand.forEach((e, k) => k && !e.rest && !e.tied && !hand[k - 1].rest && hand[k - 1].beats === 0.25 && assert.notEqual(e.notes[0].step, hand[k - 1].notes[0].step));
     }
     for (const b of pianoSection({ style, index: i, right: 8, left: 2, random: seeded(i) }).bars) assert.ok(count(b.right) >= 11);
   }
@@ -165,5 +165,33 @@ test('rests turn up in about half the bars, in both hands, but seldom on beat 1'
     }
     assert.ok(some > 160 && some < 280, `${hand} ${right}/${left}: ${some} of 400`);
     assert.ok(first < 40, `${first}`);
+  }
+});
+
+test('ties join the same note, need no accidental, and only appear where they are needed', () => {
+  for (const style of Object.keys(STYLES)) for (const [right, left] of [[4, 5], [6, 7], [7, 8], [8, 8]]) {
+    let ties = 0, overBar = 0;
+    for (let i = 0; i < 60; i++) {
+      const s = pianoSection({ style, right, left, index: i, random: seeded(i * 7 + right) });
+      for (const hand of ['right', 'left']) {
+        const all = s.bars.flatMap((b, bar) => b[hand].map((e) => ({ ...e, bar })));
+        assert.ok(!all[0].tied && !all.at(-1).tieNext);
+        all.forEach((e, k) => {
+          const next = all[k + 1];
+          assert.equal(!!e.tieNext, !!next?.tied);
+          if (!e.tieNext) return;
+          ties++;
+          if (next.bar > e.bar) overBar++;
+          assert.deepEqual(e.midis, next.midis);
+          assert.equal(e.held, e.beats + next.beats);
+          assert.ok(next.beat % 2 === 0 || (next.beat % 1 === 0 && e.beat % 1 !== 0));
+          if (next.bar > e.bar) assert.ok(!signsFor(s.bars[next.bar][hand], s.keySig).has(next.notes[0]));
+        });
+      }
+    }
+    assert.ok(ties > 60 && ties < 420 && overBar > 5, `${style} ${right}/${left}: ${ties} ties, ${overBar} over the bar, in 240 bars`);
+  }
+  for (const [right, left] of [[1, 5], [3, 2], [6, 1]]) for (let i = 0; i < 30; i++) {
+    for (const b of pianoSection({ right, left, random: seeded(i) }).bars) assert.ok([...b.right, ...b.left].every((e) => !e.tied && !e.tieNext));
   }
 });

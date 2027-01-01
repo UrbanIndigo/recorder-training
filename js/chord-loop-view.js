@@ -2,12 +2,12 @@
 // another key, for as long as you like. Names can be hidden so it's played
 // from memory.
 
-import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, beatForLoop, meterOf, newLoop } from './chord-loop.js?v=6.2';
-import { keyboardSvg } from './keyboard.js?v=6.2';
-import { createPlaybackContext } from './audio.js?v=6.2';
-import { schedulePiano } from './piano-sound.js?v=6.2';
-import { BEATS_FOR, scheduleDrums } from './drums.js?v=6.2';
-import { scheduleBarClicks } from './rhythm-play.js?v=6.2';
+import { PROGRESSIONS, KEY_ORDERS, SHOW_CHOICES, progressionById, chordsInKey, barCount, voiceLoop, nextLoopKey, keyName, shortKey, shownAs, beatForLoop, meterOf, newLoop } from './chord-loop.js?v=6.3';
+import { keyboardSvg } from './keyboard.js?v=6.3';
+import { createPlaybackContext } from './audio.js?v=6.3';
+import { schedulePiano } from './piano-sound.js?v=6.3';
+import { BEATS_FOR, scheduleDrums } from './drums.js?v=6.3';
+import { scheduleBarClicks } from './rhythm-play.js?v=6.3';
 
 
 export function initChordLoopView(d) {

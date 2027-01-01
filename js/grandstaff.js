@@ -2,8 +2,8 @@
 // joined by a brace), with notes that sound together lined up. Spaced like
 // printed music.
 
-import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=6.2';
-import { BEATS, beamGroups, signsFor } from './piano.js?v=6.2';
+import { GAP, SIG_POS, head, ledgers, noteGlyph, restGlyph, beamCount } from './notation.js?v=6.3';
+import { BEATS, beamGroups, signsFor } from './piano.js?v=6.3';
 
 const TOP = 34; // above the treble staff
 const BETWEEN = 62; // from the treble staff to the bass staff
@@ -109,9 +109,37 @@ export class GrandStaff {
     for (const bar of line.bars) if (bar.bar.symbol) p.push(`<text class="pn-chord" x="${bar.startX + 8}" y="${line.top + 11}">${bar.bar.symbol}</text>`);
     for (const bar of line.bars) p.push(`<line class="barline" x1="${bar.endX}" x2="${bar.endX}" y1="${t}" y2="${bottom}"/>`);
     for (const hand of ['right', 'left']) {
-      p.push(`<g class="hand-${hand}">${line.bars.map((bar) => this.drawHand(bar, hand, hand === 'right' ? t : b)).join('')}</g>`);
+      p.push(`<g class="hand-${hand}">${line.bars.map((bar) => this.drawHand(bar, hand, hand === 'right' ? t : b)).join('')}${this.drawTies(line, hand, hand === 'right' ? t : b)}</g>`);
     }
     return p.join('');
+  }
+
+  /** Ties, curving away from the stems. One over the end of a line is drawn as two halves. */
+  drawTies(line, hand, top) {
+    const events = this.section.bars.flatMap((bar, index) => bar[hand].map((e) => ({ e, index })));
+    const at = new Map(line.bars.map((b) => [b.index, b]));
+    const base = hand === 'right' ? 30 : 18;
+    const p = [];
+    events.forEach(({ e, index }, i) => {
+      if (!e.tieNext) return;
+      const from = at.get(index), next = events[i + 1], to = at.get(next.index);
+      if (!from && !to) return;
+      const s = e.notes[0].step - base;
+      const end = to ? to.x.get(next.e.beat) - 5 : from.endX - 2;
+      const start = from ? from.x.get(e.beat) + 5 : Math.min(to.startX - 2, end - 16);
+      const dy = this.stemUp((from || to).bar[hand], from ? e : next.e, base) ? 1 : -1;
+      const y = top + STAFF - s * (GAP / 2) + dy * 6;
+      const mid = (start + end) / 2;
+      p.push(`<path class="tie" d="M${start} ${y} Q${mid} ${y + dy * 11} ${end} ${y} Q${mid} ${y + dy * 5.5} ${start} ${y} Z"/>`);
+    });
+    return p.join('');
+  }
+
+  /** Does this note's stem go up? Notes under one beam go the same way. */
+  stemUp(events, e, base) {
+    const i = events.indexOf(e);
+    const group = beamGroups(events).find((g) => g.includes(i)) || [i];
+    return group.reduce((sum, k) => sum + events[k].notes[0].step - base, 0) / group.length < 4;
   }
 
   drawHand(bar, hand, top) {
@@ -137,7 +165,7 @@ export class GrandStaff {
       }
       const steps = e.notes.map(step);
       p.push(e.notes.map((n) => sign(n, x)).join(''));
-      if (this.options.names) p.push(`<text class="pn-name" x="${x}" y="${bottom + 28}">${e.notes.map((n) => n.name).join(' ')}</text>`);
+      if (this.options.names && !e.tied) p.push(`<text class="pn-name" x="${x}" y="${bottom + 28}">${e.notes.map((n) => n.name).join(' ')}</text>`);
       if (beamed.has(i)) return;
       if (steps.length === 1) {
         p.push(`<g class="note">${noteGlyph(e, x, y(steps[0]), steps[0], bottom)}</g>`);

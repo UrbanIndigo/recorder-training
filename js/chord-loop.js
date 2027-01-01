@@ -1,7 +1,7 @@
 // Progression Loops: chord progressions written as steps of the key, so
 // one progression can be played, and remembered, in all twelve. No DOM code.
 
-import { CHORD_TYPES } from './chords.js?v=6.2';
+import { CHORD_TYPES } from './chords.js?v=6.3';
 
 const LETTERS = 'CDEFGAB';
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];

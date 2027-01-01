@@ -2,7 +2,7 @@
 // hands. Chords you say are hard are saved and come up more often until
 // you've met them a few times without trouble. No DOM code.
 
-import { CHORD_TYPES, makeChord, inversionsOf, WHITE_ROOTS, ALL_ROOTS } from './chords.js?v=6.2';
+import { CHORD_TYPES, makeChord, inversionsOf, WHITE_ROOTS, ALL_ROOTS } from './chords.js?v=6.3';
 
 /** Seconds per chord at each level. */
 export const SPEEDS = [10, 8, 6, 5, 4, 3.5, 3, 2.5, 2, 1.5];

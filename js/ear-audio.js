@@ -3,8 +3,8 @@
 // rising scale). Everything is synthesised, so there's nothing to load and
 // playback starts at once.
 
-import { midiToFreq } from './music.js?v=6.2';
-import { DEGREES } from './ear.js?v=6.2';
+import { midiToFreq } from './music.js?v=6.3';
+import { DEGREES } from './ear.js?v=6.3';
 
 const AudioCtx = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
 

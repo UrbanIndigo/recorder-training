@@ -3,8 +3,8 @@
 // something different, so its levels are ordered by how independent it
 // has to be. No DOM code, so it can be unit tested.
 
-import { KEYS } from './tune.js?v=6.2';
-import { diatonicStep } from './music.js?v=6.2';
+import { KEYS } from './tune.js?v=6.3';
+import { diatonicStep } from './music.js?v=6.3';
 
 export const SECTION_BARS = 4;
 export const BEATS = 4;
@@ -204,12 +204,46 @@ const play = (e, notes) => Object.assign(e, { notes, midis: notes.map((n) => n.m
 
 const barRest = () => [{ beat: 0, beats: BEATS, notes: [], midis: [], rest: true, barRest: true }];
 
-/** A tune over a bar: mostly steps, landing on a chord note on beats 1 and 3. */
+const TIE_CHANCE = 0.45;
+const TIE_OVER_BAR = 0.8; // the ones most worth practising, and seldom possible
+
+/**
+ * Could the note before be held into this one? Only where a tie is needed to
+ * write it: over a bar line, over the middle of the bar, or from off the beat
+ * onto it.
+ */
+function canTie(last, e) {
+  if (!last || last.tied || e.beat % 1 !== 0 || e.beats < 0.5) return false;
+  return e.beat % 2 === 0 || last.beat % 1 !== 0;
+}
+
+/**
+ * A tune over a bar: mostly steps, landing on a chord note on beats 1 and 3.
+ * `walk` carries on from bar to bar: where the tune has got to, and (if
+ * `walk.ties`) the note before, which may be tied over to the next.
+ */
 function melody(events, style, chord, home, top, walk, random) {
   const chordNotes = (style.sevenths || style.dominant ? [0, 2, 4, 6] : [0, 2, 4]).map((t) => (chord + t) % 7);
   let quick = false; // the note before was a sixteenth
   for (const e of events) {
-    if (e.rest) continue;
+    if (e.rest) {
+      walk.last = null;
+      continue;
+    }
+    if (walk.ties && canTie(walk.last, e) && random() < (e.beat === 0 ? TIE_OVER_BAR : TIE_CHANCE)) {
+      const { last } = walk;
+      // Held notes still have to fit the chord on the strong beats.
+      const fits = e.beat % 2 !== 0 || chordNotes.includes(walk.deg % 7);
+      if (fits && !walk.alt && !alteration(style, chord, walk.deg)) {
+        last.tieNext = true;
+        last.held = last.beats + e.beats; // how long it sounds
+        e.tied = true;
+        play(e, last.notes);
+        walk.last = e;
+        quick = false;
+        continue;
+      }
+    }
     const r = random();
     // Quick notes move to a new finger rather than repeat.
     const size = r < 0.12 && !quick ? 0 : r < 0.75 ? 1 : 2;
@@ -228,6 +262,8 @@ function melody(events, style, chord, home, top, walk, random) {
     // The blue note: a flat third, off the strong beats (or over the 4 chord, which has it anyway).
     if (style.blue && deg % 7 === 2 && chord !== 3 && !strong && random() < 0.5) alt = -1;
     play(e, [noteAt(home, deg, alt)]);
+    walk.alt = alt;
+    walk.last = e;
   }
   return events;
 }
@@ -300,8 +336,9 @@ export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five',
   const key = KEYS.find((k) => k.id === keyId) || KEYS[0];
   const [rHome, lHome] = HOME[key.id];
   const top = range === 'octave' ? 7 : 4;
-  const rWalk = { deg: pick([0, 2, 4], random) };
-  const lWalk = { deg: pick([0, 2, 4], random) };
+  // No ties when the hands take turns: the next bar is the other hand's.
+  const rWalk = { deg: pick([0, 2, 4], random), ties: right > 3 && left !== 1 };
+  const lWalk = { deg: pick([0, 2, 4], random), ties: left > 6 };
   const extra = (level) => style.rhythms?.[level] || [];
   // Sixteenths don't swing: swung styles use their own top level instead.
   const own = style.swing && right === 6 ? extra(6) : [...RIGHT_LEVELS[right - 1].bars, ...extra(right), ...extra(right)];

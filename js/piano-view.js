@@ -2,14 +2,14 @@
 // a piano, so nothing is marked: it keeps the beat, scrolls the music, and
 // you say when it's too hard or too easy.
 
-import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=6.2';
-import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=6.2';
-import { KEYS } from './tune.js?v=6.2';
-import { noteInfo } from './music.js?v=6.2';
-import { createPlaybackContext } from './audio.js?v=6.2';
-import { schedulePiano } from './piano-sound.js?v=6.2';
-import { scheduleDrums, beatForPiano } from './drums.js?v=6.2';
-import { scheduleBarClicks } from './rhythm-play.js?v=6.2';
+import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=6.3';
+import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=6.3';
+import { KEYS } from './tune.js?v=6.3';
+import { noteInfo } from './music.js?v=6.3';
+import { createPlaybackContext } from './audio.js?v=6.3';
+import { schedulePiano } from './piano-sound.js?v=6.3';
+import { scheduleDrums, beatForPiano } from './drums.js?v=6.3';
+import { scheduleBarClicks } from './rhythm-play.js?v=6.3';
 
 const AHEAD = 3; // sections kept written out beyond the current one
 const HARDER_EVERY = 4; // sections before "get harder as I go" steps up
@@ -219,9 +219,9 @@ export function initPianoView(d) {
     else scheduleBarClicks(ctx, METER, start, beat, SECTION_BARS, 0.6);
     const sounding = ['right', 'left'].filter((h) => P().sound === 'both' || P().sound === h || (P().sound === 'rest' && hands !== 'both' && hands !== h));
     section.data.bars.forEach((bar, b) => {
-      for (const h of sounding) for (const e of bar[h]) for (const m of e.midis) {
+      for (const h of sounding) for (const e of bar[h]) if (!e.tied) for (const m of e.midis) {
         const at = swung(e.beat, section.data.swing);
-        schedulePiano(ctx, m, start + (b * BEATS + at) * beat, (swung(e.beat + e.beats, section.data.swing) - at) * beat * 0.95, state.a4, 0.14);
+        schedulePiano(ctx, m, start + (b * BEATS + at) * beat, (swung(e.beat + (e.held ?? e.beats), section.data.swing) - at) * beat * 0.95, state.a4, 0.14);
       }
     });
     const end = start + SECTION_BARS * BEATS * beat;

@@ -113,6 +113,7 @@ Never-ending music for two hands on a grand staff, made up as you go. The app ca
 
 - **A level for each hand.** The left hand's levels go by how independent it has to be: right hand only, hands take turns, one long note a bar, two half notes, two-note chords, steady quarter notes, broken chords in eighths, its own tune, then its own tune with sixteenths. The right hand's go by rhythm, from whole notes to syncopation, then full bars of mixed sixteenths (1-and-a, 1-e-a, 1-e-and) and non-stop sixteenths. Blues and jazz are played straight at the levels with sixteenths.
 - **Rests** in about half the bars, in the right hand from level 4 and in the left hand's own tunes.
+- **Ties** at the same levels: over bar lines, over the middle of the bar, and from off the beat onto it. Play the first note and hold it through the second.
 - **Too hard / Too easy** (or the ↓ and ↑ keys) changes the level from the next new line without stopping. The left hand changes first. **Get harder as I go** steps up every 16 bars.
 - **Build it up:** each four bars comes round four times, with a count-in each time: right hand alone, left hand alone, then both together twice. The resting hand is greyed out, and the app can play it for you.
 - **Styles:** classical, pop (four-chord songs), blues (a real 12-bar form, flat 7ths and blue notes, swung), jazz (2–5–1s with 7th chords, shell chords, walking bass, swung) and bossa nova. Each has its own chords, right-hand rhythms and left-hand patterns, at the same levels, with chord names above the staff.
