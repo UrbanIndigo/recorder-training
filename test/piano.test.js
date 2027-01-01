@@ -125,10 +125,10 @@ test('the busy levels are full, with sixteenths in both hands and no repeated qu
     assert.equal(s.swing, false);
     for (const b of s.bars) {
       assert.ok(quick(b.right) >= 3 && quick(b.left) >= 1);
-      assert.ok(count(b.right) >= 8 && count(b.left) >= 6);
-      for (const hand of [b.right, b.left]) hand.forEach((e, k) => k && hand[k - 1].beats === 0.25 && assert.notEqual(e.notes[0].step, hand[k - 1].notes[0].step));
+      assert.ok(count(b.right) >= 7 && count(b.left) >= 5);
+      for (const hand of [b.right, b.left]) hand.forEach((e, k) => k && !e.rest && !hand[k - 1].rest && hand[k - 1].beats === 0.25 && assert.notEqual(e.notes[0].step, hand[k - 1].notes[0].step));
     }
-    for (const b of pianoSection({ style, index: i, right: 8, left: 2, random: seeded(i) }).bars) assert.ok(count(b.right) >= 12);
+    for (const b of pianoSection({ style, index: i, right: 8, left: 2, random: seeded(i) }).bars) assert.ok(count(b.right) >= 11);
   }
   assert.equal(pianoSection({ style: 'jazz', right: 6, left: 7 }).swing, true);
 });
@@ -151,5 +151,19 @@ test('1-and-a, 1-e-a and 1-e-and all turn up often from level 6', () => {
   };
   for (const [level, hand, least] of [[6, 'right', 60], [7, 'right', 160], [8, 'right', 120], [8, 'left', 80]]) {
     for (const [shape, n] of Object.entries(tally(level, hand))) assert.ok(n >= least, `${hand} ${level}: ${shape} in ${n}`);
+  }
+});
+
+test('rests turn up in about half the bars, in both hands, but seldom on beat 1', () => {
+  for (const [right, left, hand] of [[4, 5, 'right'], [6, 5, 'right'], [7, 5, 'right'], [1, 7, 'left'], [1, 8, 'left']]) {
+    let some = 0, first = 0;
+    for (let i = 0; i < 100; i++) for (const b of pianoSection({ right, left, random: seeded(i * 7 + right + left) }).bars) {
+      const rests = b[hand].filter((e) => e.rest);
+      assert.ok(rests.length <= 1);
+      if (rests.length) some++;
+      if (b[hand][0].rest) first++;
+    }
+    assert.ok(some > 160 && some < 280, `${hand} ${right}/${left}: ${some} of 400`);
+    assert.ok(first < 40, `${first}`);
   }
 });

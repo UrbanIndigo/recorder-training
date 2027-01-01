@@ -789,7 +789,7 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 /* Piano Sheet Music */
 .pn-bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
 .pn-stage { height: 440px; overflow: hidden; padding: 8px 8px 0; position: relative; scroll-margin-top: 170px; }
-.pn-page { position: relative; will-change: transform; }
+.pn-page { position: relative; will-change: transform; transform-origin: 0 0; }
 .pn-section { padding-top: 1px; }
 .pn-tag { display: inline-block; margin: 6px 0 0 14px; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-contrast); font-size: 0.78rem; font-weight: 700; }
 .pn-transport { margin-top: 10px; min-height: 34px; }
@@ -855,3 +855,11 @@ body { overflow-anchor: none; } /* rows updating shouldn't make the page jump */
 .dr-card.paused .dr-timebar { opacity: 0.4; }
 
 .dr-card .ch-name { font-size: 3rem; }
+
+/* The sheet music gets a wide page, and a window as tall as the screen has room for. */
+main:has(> #view-piano:not([hidden])) { max-width: 1200px; }
+.pn-stage { height: clamp(440px, calc(100vh - 218px), 660px); }
+@supports (height: 100dvh) { .pn-stage { height: clamp(440px, calc(100dvh - 218px), 660px); } }
+@media (max-width: 560px) {
+  .pn-stage { height: clamp(430px, calc(100vh - 270px), 660px); scroll-margin-top: 222px; }
+}

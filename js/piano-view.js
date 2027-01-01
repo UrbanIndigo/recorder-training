@@ -2,14 +2,14 @@
 // a piano, so nothing is marked: it keeps the beat, scrolls the music, and
 // you say when it's too hard or too easy.
 
-import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=6.1';
-import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=6.1';
-import { KEYS } from './tune.js?v=6.1';
-import { noteInfo } from './music.js?v=6.1';
-import { createPlaybackContext } from './audio.js?v=6.1';
-import { schedulePiano } from './piano-sound.js?v=6.1';
-import { scheduleDrums, beatForPiano } from './drums.js?v=6.1';
-import { scheduleBarClicks } from './rhythm-play.js?v=6.1';
+import { GrandStaff, SYSTEM_HEIGHT } from './grandstaff.js?v=6.2';
+import { pianoSection, stepDifficulty, handPosition, RIGHT_LEVELS, LEFT_LEVELS, STYLES, leftLevel, swings, swung, PASSES, SECTION_BARS, BEATS } from './piano.js?v=6.2';
+import { KEYS } from './tune.js?v=6.2';
+import { noteInfo } from './music.js?v=6.2';
+import { createPlaybackContext } from './audio.js?v=6.2';
+import { schedulePiano } from './piano-sound.js?v=6.2';
+import { scheduleDrums, beatForPiano } from './drums.js?v=6.2';
+import { scheduleBarClicks } from './rhythm-play.js?v=6.2';
 
 const AHEAD = 3; // sections kept written out beyond the current one
 const HARDER_EVERY = 4; // sections before "get harder as I go" steps up
@@ -25,6 +25,7 @@ export function initPianoView(d) {
   let sinceStep = 0; // sections written since the difficulty last changed
   let run = null;
   let shownY = 0;
+  let size = 1; // scale of the music
 
   // ----------------------------------------------------------- controls
 
@@ -272,8 +273,8 @@ export function initPianoView(d) {
   }
 
   /**
-   * Scroll steadily: the line being played drifts from the middle of the
-   * window up to the top, as the next comes into view underneath.
+   * Scroll steadily: the line being played drifts from a line's height down
+   * the window up to the top, with the next always underneath.
    */
   function scroll(seg, bars) {
     const { lines } = seg.section.sheet;
@@ -283,12 +284,25 @@ export function initPianoView(d) {
     const top = seg.section.staff.offsetTop + line.top;
     // On the way back to the start of the same four bars there's no line to move on to.
     const stay = li === lines.length - 1 && !seg.lastPass;
-    const target = Math.max(0, top - SYSTEM_HEIGHT * 1.05 + (stay ? 0.5 : frac) * SYSTEM_HEIGHT);
+    const target = Math.max(0, top - SYSTEM_HEIGHT + (stay ? 0.5 : frac) * SYSTEM_HEIGHT);
     shownY += (target - shownY) * 0.08;
     place();
   }
 
-  const place = () => ($('pn-page').style.transform = `translateY(${-shownY}px)`);
+  const place = () => ($('pn-page').style.transform = `translateY(${-shownY * size}px) scale(${size})`);
+
+  /**
+   * Shrink the music a little where the window is short, so the whole of the
+   * next line (left hand too) is in view all the time a line is being played.
+   */
+  function fit() {
+    const room = $('pn-stage').clientHeight - 8; // its padding
+    if (room <= 0) return;
+    size = Math.max(0.82, Math.min(1, room / (SYSTEM_HEIGHT * 3 - 8)));
+    $('pn-page').style.width = `${100 / size}%`;
+    place();
+  }
+  new ResizeObserver(fit).observe($('pn-stage'));
 
   function renderBeats(current, counting = false) {
     const el = $('pn-beats');

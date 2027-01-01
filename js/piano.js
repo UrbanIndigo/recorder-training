@@ -3,15 +3,15 @@
 // something different, so its levels are ordered by how independent it
 // has to be. No DOM code, so it can be unit tested.
 
-import { KEYS } from './tune.js?v=6.1';
-import { diatonicStep } from './music.js?v=6.1';
+import { KEYS } from './tune.js?v=6.2';
+import { diatonicStep } from './music.js?v=6.2';
 
 export const SECTION_BARS = 4;
 export const BEATS = 4;
 
 /** Right-hand levels: rhythms, as bars of note lengths in beats (negative = rest). */
 export const RIGHT_LEVELS = [
-  { id: 1, name: 'Whole and half notes', bars: [[4], [2, 2]] },
+  { id: 1, name: 'Whole and half notes', bars: [[4], [2, 2], [2, 2], [2, -2]] },
   { id: 2, name: 'Quarter notes', bars: [[2, 1, 1], [1, 1, 2], [1, 1, 1, 1], [2, 2]] },
   { id: 3, name: 'Quarter rests', bars: [[1, 1, 1, -1], [2, 1, -1], [1, -1, 1, 1], [1, 1, 2], [1, -1, 2]] },
   { id: 4, name: 'Eighth notes', bars: [[0.5, 0.5, 1, 0.5, 0.5, 1], [1, 0.5, 0.5, 1, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5, 1, 1], [1, 1, 0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [0.5, 0.5, 1, 1, 1]] },
@@ -178,6 +178,25 @@ function busyBar(cells, least, random) {
   return beats.flat();
 }
 
+/**
+ * Turn one note of a bar into a rest, in about `chance` of bars: a quarter,
+ * an eighth, or the sixteenth that starts a beat. Beat 1 is usually kept,
+ * as it's where the hands find each other.
+ */
+function withRest(lengths, chance, random) {
+  if (random() >= chance || lengths.some((l) => l < 0)) return lengths;
+  let beat = 0;
+  const places = [];
+  lengths.forEach((l, i) => {
+    if ((l === 1 || l === 0.5 || (l === 0.25 && beat % 1 === 0)) && (beat > 0 || random() < 0.2)) places.push(i);
+    beat += l;
+  });
+  if (!places.length) return lengths;
+  const at = pick(places, random);
+  return lengths.map((l, i) => (i === at ? -l : l));
+}
+const REST_CHANCE = 0.55;
+
 /** Sixteenths are played evenly, so sections with them don't swing. */
 export const swings = (style, right, left) => !!STYLES[style]?.swing && right < 7 && left < 8;
 
@@ -219,7 +238,7 @@ function leftBar(level, style, chord, next, home, ceiling, walk, random) {
     let i = 0;
     return layOut(lengths).map((e) => (e.rest ? e : play(e, [].concat(degs[i++]).map((d) => noteAt(home, d, alteration(style, chord, d))))));
   };
-  if (level >= 7) return melody(layOut(level === 8 ? busyBar(BUSY_BEATS.left, 1, random) : pick([...RIGHT_LEVELS[3].bars, ...RIGHT_LEVELS[4].bars.slice(0, 3)], random)), style, chord, home, 4, walk, random);
+  if (level >= 7) return melody(layOut(withRest(level === 8 ? busyBar(BUSY_BEATS.left, 1, random) : pick([...RIGHT_LEVELS[3].bars, ...RIGHT_LEVELS[4].bars.slice(0, 3)], random), REST_CHANCE, random)), style, chord, home, 4, walk, random);
   if (style === STYLES.classical) {
     const tones = LEFT_CHORD[chord];
     const low = tones[0], high = tones.at(-1), mid = tones[1];
@@ -290,7 +309,7 @@ export function pianoSection({ keyId = 'C', right = 1, left = 2, range = 'five',
   const chords = style.form ? style.form[index % style.form.length] : pick(style.progressions, random);
   const following = style.form ? style.form[(index + 1) % style.form.length][0] : 0;
   const bars = chords.map((chord, b) => {
-    const rhythm = () => layOut(right >= 7 ? busyBar(BUSY_BEATS[right], 3, random) : pick(random() < (right === 6 ? 0.95 : right > 3 ? 0.85 : 0.7) ? own : easier, random));
+    const rhythm = () => layOut(withRest(right >= 7 ? busyBar(BUSY_BEATS[right], 3, random) : pick(random() < (right === 6 ? 0.95 : right > 3 ? 0.85 : 0.7) ? own : easier, random), right > 3 ? REST_CHANCE : 0, random));
     const symbol = style === STYLES.classical ? '' : chordSymbol(style, chord, rHome);
     if (left === 1) {
       // One hand plays the bar, the other the next.

@@ -1,6 +1,6 @@
 // Microphone input and reference-tone playback.
 
-import { detectPitch, NoiseGate } from './pitch.js?v=6.1';
+import { detectPitch, NoiseGate } from './pitch.js?v=6.2';
 
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
